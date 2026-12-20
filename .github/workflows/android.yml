@@ -1,0 +1,52 @@
+name: Сборка Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+
+permissions:
+  contents: write
+
+jobs:
+  android:
+    name: Android APK
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - name: Установка зависимостей
+        working-directory: CoffeeChat-Android
+        run: npm install --no-audit --no-fund
+      - name: Подготовка веб-части
+        working-directory: CoffeeChat-Android
+        run: |
+          unzip -q stickers.zip -d www
+          npm run libs
+      - name: Создание Android-проекта
+        working-directory: CoffeeChat-Android
+        run: |
+          npx cap add android
+          node scripts/postadd.js
+          npx cap sync android
+      - name: Сборка APK
+        working-directory: CoffeeChat-Android/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+      - name: Переименование
+        run: cp CoffeeChat-Android/android/app/build/outputs/apk/debug/app-debug.apk CoffeeChat.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CoffeeChat-Android-APK
+          path: CoffeeChat.apk
+      - name: Публикация APK (по этой ссылке его скачивает кнопка в программе для ПК)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: apk-latest
+          name: Coffee Chat для Android
+          body: Последняя сборка APK.
+          files: CoffeeChat.apk
