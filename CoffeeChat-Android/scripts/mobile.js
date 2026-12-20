@@ -89,7 +89,7 @@ $('#cbe').onclick=e=>{e.stopPropagation();if(pc||cp)$('#kend').click();else if(v
 bar.onclick=()=>{if(pc||cp)openCall();else if(vch)openChat('ch:'+vch)};
 function syncBar(){let show=false,name='',sub='';
  if(pc&&!$('#call').hidden&&$('#call').classList.contains('minm')){show=true;name=nm();const t=$('#cn').textContent;sub=connected?(t.split(' · ')[1]||'Идёт разговор'):'Соединение…';$('#cbm').hidden=false}
- else if(vch&&!(document.body.classList.contains('inchat')&&cur==='ch:'+vch)){const ch=chan(vch);show=true;name=ch?ch.name:'Голосовой канал';sub='Вы на связи · нажмите, чтобы вернуться';$('#cbm').hidden=false;$('#cbm').classList.toggle('moff',!!vmuted)}
+ else if(vch&&!(document.body.classList.contains('inchat')&&cur==='ch:'+vch)){const ch=chan(vch);show=true;name=ch?ch.name:'Голосовой канал';sub='Вы на связи · вернуться';$('#cbm').hidden=false;$('#cbm').classList.toggle('moff',!!vmuted)}
  bar.hidden=!show;document.body.classList.toggle('cbar',show);if(show){$('#cbn').textContent=name;$('#cbs').textContent=sub}}
 setInterval(syncBar,500);
 {const _sc=showCall;showCall=function(v,t){_sc(v,t);$('#call').classList.remove('minm');syncMic();syncBar()}}

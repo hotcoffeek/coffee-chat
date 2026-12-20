@@ -446,6 +446,12 @@ html,body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscro
 #cn{top:calc(18px + env(safe-area-inset-top))!important}
 #vstrip{max-height:58vh}
 #vtiles:has(.hasv){grid-template-columns:repeat(2,1fr)}
+/* плашка активного звонка / канала: читаемый тёмный текст на зелёном, ничего не вылезает */
+#cbar .cbt{flex:1;min-width:0;overflow:hidden;justify-content:center}
+#cbar b{color:#06210f!important;font-size:15px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#cbar small{color:#0b3a22!important;opacity:1!important;font-weight:600;font-size:12.5px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* нижняя панель «Вы на связи» на телефоне не нужна: управление есть в плашке сверху (и она перекрывалась кнопкой «+») */
+#vbar{display:none!important}
 </style></head><body>
 <div id="app">
 <aside id="side">
@@ -1676,7 +1682,7 @@ $('#cbe').onclick=e=>{e.stopPropagation();if(pc||cp)$('#kend').click();else if(v
 bar.onclick=()=>{if(pc||cp)openCall();else if(vch)openChat('ch:'+vch)};
 function syncBar(){let show=false,name='',sub='';
  if(pc&&!$('#call').hidden&&$('#call').classList.contains('minm')){show=true;name=nm();const t=$('#cn').textContent;sub=connected?(t.split(' · ')[1]||'Идёт разговор'):'Соединение…';$('#cbm').hidden=false}
- else if(vch&&!(document.body.classList.contains('inchat')&&cur==='ch:'+vch)){const ch=chan(vch);show=true;name=ch?ch.name:'Голосовой канал';sub='Вы на связи · нажмите, чтобы вернуться';$('#cbm').hidden=false;$('#cbm').classList.toggle('moff',!!vmuted)}
+ else if(vch&&!(document.body.classList.contains('inchat')&&cur==='ch:'+vch)){const ch=chan(vch);show=true;name=ch?ch.name:'Голосовой канал';sub='Вы на связи · вернуться';$('#cbm').hidden=false;$('#cbm').classList.toggle('moff',!!vmuted)}
  bar.hidden=!show;document.body.classList.toggle('cbar',show);if(show){$('#cbn').textContent=name;$('#cbs').textContent=sub}}
 setInterval(syncBar,500);
 {const _sc=showCall;showCall=function(v,t){_sc(v,t);$('#call').classList.remove('minm');syncMic();syncBar()}}
