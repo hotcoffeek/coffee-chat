@@ -1,0 +1,13 @@
+{
+  "appId": "local.coffeechat",
+  "appName": "Coffee Chat",
+  "webDir": "www",
+  "backgroundColor": "#0d0f15",
+  "android": {
+    "allowMixedContent": true
+  },
+  "plugins": {
+    "LocalNotifications": { "smallIcon": "ic_stat_icon_config_sample" },
+    "StatusBar": { "overlaysWebView": false, "backgroundColor": "#0d0f15", "style": "DARK" }
+  }
+}

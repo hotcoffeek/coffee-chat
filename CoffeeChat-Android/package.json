@@ -1,0 +1,31 @@
+{
+  "name": "coffeechat-android",
+  "version": "1.0.0",
+  "description": "Coffee Chat для Android (Capacitor)",
+  "private": true,
+  "scripts": {
+    "libs": "node scripts/copylibs.js",
+    "www": "node scripts/copylibs.js && python3 scripts/build_www.py",
+    "android:add": "npx cap add android && node scripts/postadd.js",
+    "sync": "npx cap sync android",
+    "apk": "npm run www && npx cap sync android && node scripts/postadd.js && cd android && ./gradlew assembleDebug"
+  },
+  "dependencies": {
+    "@capacitor/android": "6.2.1",
+    "@capacitor/app": "6.0.3",
+    "@capacitor/browser": "6.0.6",
+    "@capacitor/core": "6.2.1",
+    "@capacitor/filesystem": "6.0.4",
+    "@capacitor/haptics": "6.0.3",
+    "@capacitor/local-notifications": "6.1.3",
+    "@capacitor/share": "6.0.4",
+    "@capacitor/status-bar": "6.0.3",
+    "@capacitor-community/file-opener": "6.0.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "6.2.1",
+    "lottie-web": "5.13.0",
+    "mqtt": "5.17.0",
+    "tweetnacl": "1.0.3"
+  }
+}
