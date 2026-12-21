@@ -241,3 +241,21 @@ html,body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscro
 #call .send[data-l]::after{content:attr(data-l);position:absolute;top:calc(100% + 7px);left:50%;transform:translateX(-50%);font:500 11px/1 system-ui,sans-serif;color:rgba(255,255,255,.85);white-space:nowrap;pointer-events:none}
 #cc{padding-bottom:20px;align-items:flex-start!important}
 #call.idle .send::after{opacity:0}
+
+/* ===== v10 (телефон) ===== */
+*{scrollbar-width:none!important}*::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
+#msgs{overflow-x:hidden!important}
+.mw:has(.vm) .dl,.mw:has(.cm) .dl{display:none!important}
+.stabs button[data-sec=prof] span{background:#3b82f6}.stabs button[data-sec=bg] span{background:#ef4444}.stabs button[data-sec=look] span{background:#a855f7}
+.stabs button[data-sec=net] span{background:#f59e0b}.stabs button[data-sec=stk] span{background:#ec4899}.stabs button[data-sec=about] span{background:#64748b}
+/* кнопки звонка: ровный ряд, подписи помещаются */
+#cc{gap:8px!important}
+#call .send,#kflip{width:52px!important;height:52px!important}
+#call .send[data-l]::after{font-size:10.5px;top:calc(100% + 6px)}
+/* громкая связь: включена — светлая, выключена — притушена (без зачёркивания) */
+#kspk{opacity:.5;background:rgba(255,255,255,.16)!important;color:#fff!important}
+#kspk.act{opacity:1;background:#fff!important;color:#111!important}
+#kmic.moff{background:rgba(229,72,77,.28)!important;color:#ff7b80!important}
+#kmic.moff::after{content:none!important}
+#kmic.moff[data-l]::after{content:attr(data-l)!important}
+#kflip{position:relative!important}

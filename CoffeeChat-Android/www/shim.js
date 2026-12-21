@@ -121,7 +121,7 @@ const api={
  async pickdir(){return null},
  open:async p=>{try{if(NATIVE&&P.FileOpener)await P.FileOpener.open({filePath:p,contentType:'*/*'});else window.open(FS.url(p),'_blank')}catch{window.open(FS.url(p),'_blank')}},
  flash:()=>{try{if(document.hidden&&P.Haptics)P.Haptics.vibrate({duration:120})}catch{}},
- async popup(d){const LN=P.LocalNotifications;if(!LN||!document.hidden)return;try{await LN.schedule({notifications:[{id:Math.floor(Math.random()*2e9),title:d.title,body:d.body,extra:{id:d.id}}]})}catch{}},
+ async popup(d){const LN=P.LocalNotifications;if(!LN||!document.hidden)return;try{await LN.schedule({notifications:[{id:Math.floor(Math.random()*2e9),title:d.title,body:d.body,channelId:'messages',extra:{id:d.id}}]})}catch{}},
  async rb(p){return FS.readAll(p)},
  async b64(rel){const r=await fetch(rel),b=await r.blob();return new Promise(res=>{const f=new FileReader();f.onload=()=>res(f.result);f.readAsDataURL(b)})},
  async screens(){return[]},xcancel(){},

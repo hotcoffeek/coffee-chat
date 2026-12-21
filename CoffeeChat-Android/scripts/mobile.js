@@ -1,3 +1,5 @@
+const PL=n=>{try{return window.Capacitor?((Capacitor.Plugins&&Capacitor.Plugins[n])||Capacitor.registerPlugin(n)):null}catch{return null}};
+const P=new Proxy({},{get:(t,n)=>typeof n==='string'?PL(n):undefined});
 // ===== Coffee Chat Android: навигация, свайпы, долгое нажатие, кнопка «назад» =====
 (function(){
 const NAT=window.CC_NATIVE,P=(window.Capacitor&&Capacitor.Plugins)||{};
@@ -166,25 +168,44 @@ $('#kspk').onclick=()=>setSpk(!spk);
 let camPaused=false;
 async function reopenCam(){try{const st=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:facing}}}),t=st.getVideoTracks()[0],old=ls&&ls.getVideoTracks()[0];await vTr().replaceTrack(t);if(old){ls.removeTrack(old);old.stop()}ls.addTrack(t);$('#lv').play&&$('#lv').play().catch(()=>{})}catch{}}
 document.addEventListener('visibilitychange',()=>{
- if(document.hidden){const t=ls&&ls.getVideoTracks()[0];if(pc&&t&&camOn){camPaused=true;t.enabled=false}}
- else{fixLayout();if(camPaused){camPaused=false;const t=ls&&ls.getVideoTracks()[0];if(t){if(t.readyState==='ended')reopenCam();else t.enabled=true}}}});
+ if(document.hidden){clearTimeout(window.__hT);window.__hT=setTimeout(()=>{if(!document.hidden)return;const t=ls&&ls.getVideoTracks()[0];if(pc&&t&&camOn){camPaused=true;t.enabled=false}},2500)}
+ else{clearTimeout(window.__hT);fixLayout();if(camPaused){camPaused=false;const t=ls&&ls.getVideoTracks()[0];if(t){if(t.readyState==='ended')reopenCam();else t.enabled=true}}}});
 
-// ===== v8 (телефон): работа в фоне =====
-const KA=NAT?Capacitor.registerPlugin('KeepAlive'):null;
+// ===== v10 (телефон): уведомления, работа в фоне, звонок в шторке =====
+const KA=NAT?Capacitor.registerPlugin('KeepAlive'):null,LN=P.LocalNotifications;
 const bgOn=()=>{try{return localStorage.ccBg!=='0'}catch{return true}};
-function setBg(on){try{localStorage.ccBg=on?'1':'0'}catch{}if(KA)(on?KA.start():KA.stop()).catch(()=>{})}
+function setBg(on){try{localStorage.ccBg=on?'1':'0'}catch{}if(KA)(on?KA.start():KA.stop()).catch(()=>{});refreshBg()}
 if(KA&&bgOn())setTimeout(()=>KA.start().catch(()=>{}),1500);
-{const row=document.createElement('div');row.className='set';
- row.innerHTML=`<div><b>Работа в фоне</b><small>Уведомления о сообщениях и звонках, когда приложение свёрнуто</small></div><div class="ctl"><label class="sw"><input type="checkbox" id="bgsw"><i></i></label></div>`;
- const row2=document.createElement('div');row2.className='set';
- row2.innerHTML=`<div><b>Не засыпать</b><small>Если уведомления не приходят — разрешите приложению работать без ограничений батареи</small></div><div class="ctl"><button class="btn sm2" id="bgbat">Открыть</button></div>`;
- $('#sbr').insertAdjacentElement('afterend',row2);$('#sbr').insertAdjacentElement('afterend',row);
- $('#bgsw').checked=bgOn();$('#bgsw').onchange=()=>setBg($('#bgsw').checked);
- $('#bgbat').onclick=async()=>{if(!KA){toast('Доступно только в приложении для Android');return}try{await KA.batteryRequest()}catch{try{await KA.batterySettings()}catch{toast('Настройки телефона → Приложения → Coffee Chat → Батарея → Без ограничений')}}setTimeout(bgState,1500)}}
-async function bgState(){if(!KA||!$('#bgbat'))return;try{const r=await KA.batteryState();$('#bgbat').textContent=r.ignoring?'Разрешено ✓':'Разрешить'}catch{}}
-{const _ss2=showSec;showSec=function(t){_ss2(t);if(t==='net')bgState()}}
-// при первом запуске сразу просим «работать без ограничений батареи» (системное окно в одно нажатие)
-if(KA)setTimeout(async()=>{try{if(localStorage.ccBatAsked)return;localStorage.ccBatAsked='1';const r=await KA.batteryState();if(!r.ignoring)await KA.batteryRequest()}catch{}},7000);
+// каналы уведомлений: сообщения и звонки (со звуком и всплывающим окном)
+if(NAT&&LN){try{LN.createChannel({id:'messages',name:'Сообщения',importance:4,visibility:1,vibration:true});LN.createChannel({id:'calls',name:'Звонки',importance:5,visibility:1,vibration:true})}catch{}}
+ic.bell='<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>';
+{const nav=document.querySelector('.stabs'),first=nav.querySelector('button[data-sec="prof"]');
+ const btn=document.createElement('button');btn.dataset.sec='bg';btn.innerHTML=`<span>${svg('bell',18)}</span>Уведомления`;first.insertAdjacentElement('afterend',btn);btn.onclick=()=>showSec('bg');
+ const sec=document.createElement('section');sec.className='sec';sec.dataset.sec='bg';sec.hidden=true;
+ sec.innerHTML=`<h4>Уведомления</h4><small>Чтобы сообщения и звонки приходили, когда приложение свёрнуто.</small>
+ <div class="set"><div><b>Работа в фоне</b><small id="bgsub"></small></div><div class="ctl"><label class="sw"><input type="checkbox" id="bgsw"><i></i></label></div></div>
+ <div class="set"><div><b>Уведомления</b><small id="ntsub"></small></div><div class="ctl"><button class="btn sm2" id="ntbtn">Разрешить</button></div></div>
+ <div class="set"><div><b>Без ограничений батареи</b><small id="btsub"></small></div><div class="ctl"><button class="btn sm2" id="btbtn">Разрешить</button></div></div>
+ <div class="set"><div><b>Проверка</b><small>Пришлёт тестовое уведомление через 5 секунд — сверните приложение</small></div><div class="ctl"><button class="btn sm2" id="nttest">Проверить</button></div></div>`;
+ document.querySelector('.sc').appendChild(sec)}
+async function permNotif(){try{return LN?(await LN.checkPermissions()).display:'granted'}catch{return'granted'}}
+async function refreshBg(){if(!$('#bgsw'))return;$('#bgsw').checked=bgOn();$('#bgsub').textContent=bgOn()?'Включена: приложение остаётся на связи':'Выключена: сообщения придут только при открытом приложении';
+ const n=await permNotif();$('#ntsub').textContent=n==='granted'?'Разрешены ✓':'Запрещены — без них сообщения не показываются';$('#ntbtn').textContent=n==='granted'?'Готово ✓':'Разрешить';
+ let ig=false;try{ig=KA?(await KA.batteryState()).ignoring:true}catch{}$('#btsub').textContent=ig?'Разрешено ✓':'Ограничена — телефон может «усыпить» приложение';$('#btbtn').textContent=ig?'Готово ✓':'Разрешить'}
+async function askNotif(){try{if(LN)await LN.requestPermissions()}catch{}refreshBg()}
+async function askBattery(){if(!KA){toast('Доступно только в приложении для Android');return}try{await KA.batteryRequest()}catch{try{await KA.batterySettings()}catch{toast('Настройки телефона → Приложения → Coffee Chat → Батарея → Без ограничений')}}setTimeout(refreshBg,1500)}
+$('#bgsw').onchange=()=>setBg($('#bgsw').checked);$('#ntbtn').onclick=askNotif;$('#btbtn').onclick=askBattery;
+$('#nttest').onclick=async()=>{await askNotif();try{await LN.schedule({notifications:[{id:9100,title:'Coffee Chat',body:'Уведомления работают',channelId:'messages',schedule:{at:new Date(Date.now()+5000)}}]});toast('Сверните приложение — через 5 секунд придёт уведомление')}catch{toast('Не удалось создать уведомление')}};
+{const _ss3=showSec;showSec=function(t){_ss3(t);if(t==='bg'){$('#stitle').textContent='Уведомления';refreshBg()}}}
+// при первом запуске — понятное окно с вопросом (разрешить уведомления и работу в фоне)
+{const ov=document.createElement('div');ov.className='ov';ov.id='mbgask';ov.hidden=true;
+ ov.innerHTML=`<div class="card"><h3>Уведомления и работа в фоне</h3><small style="line-height:1.4">Чтобы сообщения и звонки приходили, когда приложение свёрнуто, разрешите уведомления и работу без ограничений батареи. Это можно изменить в Настройках → Уведомления.</small><button class="btn" id="bgyes">Разрешить</button><button class="btn n" id="bgno">Позже</button></div>`;document.body.appendChild(ov);
+ $('#bgno').onclick=()=>{ov.hidden=true};
+ $('#bgyes').onclick=async()=>{ov.hidden=true;await askNotif();if(KA)await askBattery()};
+ setTimeout(async()=>{try{if(localStorage.ccAsk2)return;localStorage.ccAsk2='1'}catch{}const n=await permNotif();let ig=true;try{ig=KA?(await KA.batteryState()).ignoring:true}catch{}if(n!=='granted'||!ig)ov.hidden=false},2500)}
+// входящий звонок при свёрнутом приложении — уведомление в шторке
+{let on=false;new MutationObserver(()=>{const show=!$('#inc').hidden;if(show===on)return;on=show;if(!LN)return;
+ if(show&&document.hidden){LN.schedule({notifications:[{id:9001,title:'Входящий звонок',body:$('#incn').textContent,channelId:'calls',ongoing:true,autoCancel:false}]}).catch(()=>{})}
+ else if(!show){LN.cancel({notifications:[{id:9001}]}).catch(()=>{});LN.removeDeliveredNotifications({notifications:[{id:9001,title:'',body:''}]}).catch(()=>{})}}).observe($('#inc'),{attributes:true,attributeFilter:['hidden']})}
 // подписи под кнопками звонка
-({kmic:'Микрофон',kspk:'Громкая',kcam:'Камера',kflip:'Повернуть',kend:'Завершить'});
 for(const [id,l] of Object.entries({kmic:'Микрофон',kspk:'Громкая',kcam:'Камера',kflip:'Повернуть',kend:'Завершить'})){const b=$('#'+id);if(b)b.dataset.l=l}
