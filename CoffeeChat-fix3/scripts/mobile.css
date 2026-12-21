@@ -1,0 +1,237 @@
+/* ===== Coffee Chat Android ===== */
+html,body{height:100%;overscroll-behavior:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+body{font-size:16px;-webkit-user-select:none;user-select:none}input,textarea,.m{-webkit-user-select:text;user-select:text}
+.m,.p,[data-ch],.vt,.ch{-webkit-user-select:none;user-select:none}
+#app{display:block;position:relative;height:100%;overflow:hidden}
+aside#side{position:absolute;inset:0;width:100%;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 0;gap:0;background:var(--bg);border:0}
+#mtop{display:flex;align-items:center;gap:4px;padding:8px 10px 6px}
+#mtop .mt{flex:1;min-width:0;padding:0 6px}#mtop .mt b{display:block;font-size:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#mtop .mt small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#mtop .ib,.ib{width:44px;height:44px}#railme{padding:0;border-radius:50%}#railme .av{width:40px;height:40px}
+#mec{margin:0 14px 8px;font-size:12.5px}
+#msrchw{padding:0 12px 8px}#msrchw .srch{margin:0}
+/* вкладки «как в браузере»: подложка следует за пальцем при листании */
+#rail{position:relative;width:auto;flex-direction:row;align-items:stretch;gap:0;padding:6px 8px 0;border:0;background:var(--bg);flex:none}
+#rail .rb{flex:1;width:auto;height:42px;border-radius:14px 14px 0 0;background:none!important;box-shadow:none!important;color:var(--mut);font-weight:600;font-size:15px;display:flex;align-items:center;justify-content:center;gap:8px;position:relative;z-index:1;transition:color .2s}
+#rail .rb.on{color:var(--tx)}#rail .rb.on::before{display:none}
+#rail .rbd{position:static;display:none;border:0;min-width:20px;height:20px;line-height:20px;padding:0 6px;font-size:11px}
+#rind{position:absolute;left:8px;bottom:0;height:42px;width:calc((100% - 16px)/2);background:var(--panel);border-radius:14px 14px 0 0;z-index:0;pointer-events:none}
+#rind::before,#rind::after{content:'';position:absolute;bottom:0;width:14px;height:14px}
+#rind::before{left:-14px;background:radial-gradient(circle at 0 0,transparent 14px,var(--panel) 14.5px)}#rind::after{right:-14px;background:radial-gradient(circle at 100% 0,transparent 14px,var(--panel) 14.5px)}
+#pager{flex:1;min-height:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;background:var(--panel);scrollbar-width:none}#pager::-webkit-scrollbar{display:none}
+#pager>section{flex:0 0 100%;width:100%;scroll-snap-align:start;scroll-snap-stop:always;display:flex!important;flex-direction:column;gap:10px;padding:12px 12px 90px;min-height:0;overflow:hidden}
+#pl,#chl{flex:1;overflow-y:auto;min-height:0}
+.p{padding:10px 8px}.p .av{width:50px;height:50px}.p b{font-size:16px}.p small{max-width:60vw}
+.ch{padding:12px 12px}.empty2{padding:40px 20px}
+.fab{position:absolute;right:18px;bottom:calc(18px + env(safe-area-inset-bottom));width:58px;height:58px;border-radius:50%;background:var(--g);color:var(--on);display:grid;place-items:center;box-shadow:0 8px 24px color-mix(in srgb,var(--a1) 45%,transparent);z-index:3;transition:transform .15s}.fab:active{transform:scale(.92)}
+#vbar{margin:0 12px calc(10px + env(safe-area-inset-bottom));position:relative;z-index:2}
+/* чат поверх списка */
+main{position:absolute;inset:0;width:auto;transform:translateX(100%);transition:transform .28s cubic-bezier(.2,.8,.2,1);z-index:5;background:var(--bg);padding-top:env(safe-area-inset-top)}
+body.inchat main{transform:none}body.dragging main{transition:none}
+#empty{display:none!important}#bback{display:grid!important}
+#chat header{padding:6px 8px;gap:6px}
+#comp{padding:8px 10px calc(8px + env(safe-area-inset-bottom));gap:4px}
+#inp{font-size:16px}
+.m{max-width:84%}.pic{max-width:100%}.cm{width:min(228px,62vw);height:min(228px,62vw)}.st{width:min(160px,42vw);height:min(160px,42vw)}
+.mw .dl,.pop .px{opacity:1!important}
+#pan{left:0;right:0;bottom:calc(60px + env(safe-area-inset-bottom));width:auto;height:46vh;border-radius:20px 20px 0 0;border-bottom:0}
+#grid{grid-template-columns:repeat(7,1fr)}#grid.s{grid-template-columns:repeat(3,1fr)}
+/* настройки на весь экран */
+.sc{padding:14px 14px calc(30px + env(safe-area-inset-bottom))!important}
+.set{flex-wrap:wrap;gap:10px!important}.set .ctl,.set .ctl.w{width:100%!important;max-width:none!important;justify-content:flex-start}
+.set:has(#slan),.set:has(#hkMic),.set:has(#hkDeaf),.set:has(#hkGl),.set:has(#ctray),.set:has(#cauto),.set:has(#bdir),.set:has(#tauto),.set:has(#bdata){display:none!important}
+.card{width:92vw!important}.ctx{max-width:92vw}
+/* звонок */
+#call .send{width:56px;height:56px}#cc{bottom:calc(26px + env(safe-area-inset-bottom))!important;gap:12px!important}#lv{width:104px!important;top:calc(12px + env(safe-area-inset-top))!important;right:12px!important}#cn{top:calc(18px + env(safe-area-inset-top))!important}
+#kscr,[data-v="scr"]{display:none!important}
+#call.mini{width:46vw;height:26vh;inset:auto 12px calc(86px + env(safe-area-inset-bottom)) auto}
+#pops{top:calc(10px + env(safe-area-inset-top));left:10px;right:10px}.pop{width:auto}
+.toast{bottom:calc(96px + env(safe-area-inset-bottom));max-width:90vw}
+#vstrip{padding:8px 10px}.vt.hasv{width:200px}
+
+/* ===== v2: ровная сетка, настройки, шапка чата, поле ввода ===== */
+.toast{width:max-content;max-width:90vw;text-align:center;line-height:1.35}
+/* верхняя панель списка: все кнопки одного размера на одной линии */
+#mtop{height:62px;padding:9px 10px 9px 12px;gap:6px;align-items:center}
+#mtop .ib{width:44px;height:44px;border-radius:14px;flex:none}
+#railme{width:44px!important;height:44px!important;padding:0;border-radius:50%}#railme .av{width:42px;height:42px}
+#mec{margin:0 12px 10px;height:38px;border-radius:14px}
+#mtop .mt small{font-size:11.5px}
+/* настройки: заголовок и «Готово» в одной строке, ниже ровный ряд вкладок */
+.sm{display:flex!important;flex-direction:column;width:100vw!important;height:100%!important;border-radius:0!important}
+.snav{flex:none;flex-direction:column!important;gap:10px!important;padding:calc(10px + env(safe-area-inset-top)) 12px 10px!important;background:var(--panel);overflow:visible}
+.sbar{display:flex;align-items:center;justify-content:space-between;gap:10px;height:44px}
+.sbar h3{display:block!important;padding:0!important;font-size:22px}
+.sbar .btn{position:static!important;margin:0!important;height:40px;padding:0 22px;display:grid;place-items:center;border-radius:20px;flex:none}
+.stabs{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -12px;padding:0 12px 2px}.stabs::-webkit-scrollbar{display:none}
+.stabs button{flex:none;height:40px;padding:0 16px;border-radius:20px;background:var(--bg);color:var(--mut);display:flex;align-items:center;gap:8px;font-weight:600;white-space:nowrap}
+.stabs button span{display:grid}.stabs button.on{background:var(--g);color:var(--on)}
+.sc{flex:1;min-height:0}
+.set:has(.ctl>.sw){flex-wrap:nowrap!important;align-items:center}.set .ctl:has(>.sw){width:auto!important;flex:none}
+.set .ctl .seg{width:100%}
+/* шапка чата */
+#chat header{height:62px;padding:8px 8px;gap:6px;align-items:center}
+#chat header .ib{width:40px;height:40px;border-radius:12px}
+#chat header .t{flex:1;min-width:0}#chat header .t b{font-size:16px}
+#chat header .t small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#bback{width:36px!important;margin-right:-2px}
+#vjoin{font-size:13px;padding:0 14px;height:38px;flex:none;display:grid;place-items:center}
+#vinv{font-size:0!important;width:40px;height:38px;padding:0!important;flex:none;display:grid;place-items:center;border-radius:12px}#vinv::before{content:'＋';font-size:20px;line-height:1;color:var(--tx)}
+body.isch #bsr{display:none!important}
+/* поле ввода: слева скрепка и смайл, справа — «отправить» (если есть текст) или кружок и микрофон */
+#comp{align-items:flex-end;gap:4px;padding:8px 8px calc(8px + env(safe-area-inset-bottom))}
+#comp .ib,#comp .send{width:44px;height:44px;flex:none}
+#inp{flex:1;min-width:0;min-height:44px;padding:11px 16px;border-radius:22px;line-height:22px}
+#comp #bsn{display:none}#comp.typed #bsn{display:grid}#comp.typed #bci,#comp.typed #bvo{display:none}
+/* карточки */
+.pcb .btn{font-size:14px;padding:11px 6px;white-space:normal;line-height:1.2}
+.pcid{font-size:16px;letter-spacing:1px}
+.card{padding:20px}
+.cc{min-width:0;width:100%}.m .cc{min-width:210px}
+.nr .btn{flex:none}
+/* иконки строго по центру кнопок (шестерёнка в обёртке <span> стояла выше остальных) */
+.ib,.rb,.send{display:grid;place-items:center;line-height:0}
+.ib>span,.rb>span,.send>span{display:grid;place-items:center;line-height:0}
+.ib svg,.rb svg,.send svg{display:block}
+
+/* ===== v3: ровная верхняя панель и настройки как в современных мессенджерах ===== */
+#mtop .ib,#mtop .ib>span{display:grid;place-items:center}#mtop .ib svg{display:block}
+#bset span{width:100%;height:100%}
+.sm{background:var(--bg)}
+.snav{background:var(--bg)!important;padding:calc(8px + env(safe-area-inset-top)) 0 0!important;gap:0!important}
+.sbar{height:56px;padding:0 8px;gap:4px;justify-content:flex-start}
+.sbar h3{flex:1;font-size:20px;text-align:left}
+#sback{width:44px;height:44px;border-radius:14px;color:var(--tx);display:grid;place-items:center}
+.sm.shome .snav{flex:1;min-height:0;overflow-y:auto}
+.sm:not(.shome) .stabs,.sm:not(.shome) #sprofcard{display:none}
+.sm.shome .sc{display:none}
+#sprofcard{display:flex;align-items:center;gap:14px;margin:6px 14px 14px;padding:14px 16px;background:var(--panel);border-radius:20px;cursor:pointer}
+#sprofcard .spc{flex:1;min-width:0;display:flex;flex-direction:column}#sprofcard b{font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#sprofcard small{letter-spacing:.4px}
+.chev,.stabs button::after{content:'';width:9px;height:9px;border-right:2px solid var(--mut);border-top:2px solid var(--mut);transform:rotate(45deg);flex:none;margin-right:4px}
+.stabs{flex-direction:column!important;gap:0!important;overflow:visible!important;margin:0 14px 24px!important;padding:0!important;background:var(--panel);border-radius:20px}
+.stabs button{height:58px!important;width:100%;border-radius:0!important;background:none!important;color:var(--tx)!important;padding:0 14px!important;gap:14px!important;font-size:16px;font-weight:500!important;position:relative}
+.stabs button+button::before{content:'';position:absolute;left:62px;right:0;top:0;height:1px;background:var(--bd)}
+.stabs button span{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;color:#fff;flex:none}
+.stabs button span svg{width:19px;height:19px}
+.stabs button::after{margin-left:auto}
+.stabs button:nth-child(1) span{background:#3b82f6}.stabs button:nth-child(2) span{background:#a855f7}.stabs button:nth-child(3) span{background:#22c55e}
+.stabs button:nth-child(4) span{background:#f59e0b}.stabs button:nth-child(5) span{background:#ec4899}.stabs button:nth-child(6) span{background:#64748b}
+.stabs button:active{background:var(--p2)!important}
+.sec>h4{display:none}
+
+/* ===== v4: компактное поле ввода, нижние панели вместо широких окон, быстрые анимации ===== */
+.ov{place-items:end center!important;animation:ovin .15s ease-out;background:rgba(0,0,0,.5);backdrop-filter:none}
+.ov>.card{width:100%!important;max-width:none!important;max-height:88vh;border-radius:24px 24px 0 0;padding:14px 18px calc(18px + env(safe-area-inset-bottom));gap:12px;animation:sheet .2s cubic-bezier(.2,.9,.3,1)}
+.ov>.card::before{content:'';width:38px;height:4px;border-radius:2px;background:var(--bd);align-self:center;flex:none;margin-bottom:2px}
+.ov>.card h3{font-size:18px}
+.ov>.card .btn{height:46px;border-radius:14px;display:grid;place-items:center;padding:0 16px}
+.ov>.card .row{gap:10px}
+.ov>.card input{height:46px}
+@keyframes sheet{from{transform:translateY(60px);opacity:0}}@keyframes ovin{from{opacity:0}}
+#mset.ov{animation:none;background:var(--bg)}
+/* телефону не нужны настройки устройств и горячие клавиши */
+.stabs button[data-sec="av"]{display:none!important}
+.setv:has(#btest){display:none!important}
+/* скорость */
+main{transition:transform .2s cubic-bezier(.3,.8,.3,1)!important}
+.m{animation-duration:.12s!important}.ctx{animation-duration:.1s!important}.pop{animation-duration:.22s!important}
+#rind{transition:none}.stabs button,.p,.ch,.btn,.ib,.send{transition-duration:.1s!important}
+.btn:active,.send:active,.ib:active{transform:scale(.95)}
+.p:active,.ch:active{background:var(--p2)}
+#pan{animation:sheet .18s cubic-bezier(.2,.9,.3,1)}
+
+/* ===== v5: звонок как в Telegram, список участников, кнопка «голосовое/кружок», скорость ===== */
+*{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+#bci{display:none!important}
+.ctx button{font-size:15px;padding:12px 16px}
+/* шапка канала: «Подключиться» отдельной широкой полосой под названием */
+body.isch #chat header{flex-wrap:wrap;height:auto;padding-bottom:8px}
+body.isch #vjoin{order:9;flex:1 0 100%;height:44px;font-size:15px;margin-top:4px;border-radius:14px}
+body.isch #vinv{font-size:inherit!important}body.isch #vinv::before{content:none!important}
+#vinv svg{display:block}
+/* участники канала — список с именами */
+#vstrip{padding:4px 12px 10px;max-height:42vh;overflow-y:auto}
+#vtiles{display:flex!important;flex-direction:column;gap:4px;overflow:visible;padding:0}
+#vtiles .vt{width:100%!important;display:grid;grid-template-columns:46px 1fr;grid-template-rows:auto auto;column-gap:12px;row-gap:0;align-items:center;text-align:left;padding:8px 12px;border-radius:16px;flex:none}
+#vtiles .vt>.av{grid-row:1/3;width:46px!important;height:46px!important;font-size:19px!important}
+#vtiles .vt>b{grid-column:2;font-size:15.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#vtiles .vt>small{grid-column:2;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#vtiles .vt>.vv{grid-column:1/3;grid-row:3;margin-top:8px}
+#vtiles .vt.hasv>.av{display:grid!important}
+.vfoot{flex-wrap:wrap;gap:8px}#vvc{width:100%;justify-content:center;gap:12px;padding:6px 0}
+#vvc .vb{width:52px;height:52px}
+#vrest{width:100%}
+/* экран звонка */
+#call{background:linear-gradient(180deg,#10131b,#07080c)}
+#cav{gap:14px}
+#cc{gap:18px!important;width:100%;justify-content:center}
+#call .send{width:62px;height:62px;border-radius:50%;background:rgba(255,255,255,.14);color:#fff;box-shadow:none}
+#call .send.hang{background:#e5484d}
+#kmic.moff{background:#fff;color:#111}#kmic.moff::after{content:'';position:absolute;width:30px;height:2.5px;background:#e5484d;border-radius:2px;transform:rotate(-45deg)}
+#call .send{position:relative}
+#kmin{position:absolute!important;left:12px;top:calc(10px + env(safe-area-inset-top));width:44px!important;height:44px!important;background:rgba(255,255,255,.14)!important}
+#kmin svg{display:none}#kmin::before{content:'';width:11px;height:11px;border-right:2.5px solid #fff;border-bottom:2.5px solid #fff;transform:rotate(45deg);margin-top:-4px}
+#cn{font-size:17px!important;font-weight:600}
+#call.minm{visibility:hidden;pointer-events:none;transform:translateY(100%);transition:transform .2s ease}
+/* плашка активного звонка сверху */
+#cbar{position:fixed;left:0;right:0;top:0;z-index:30;display:flex;align-items:center;gap:10px;height:calc(48px + env(safe-area-inset-top));padding:env(safe-area-inset-top) 8px 0 14px;background:linear-gradient(90deg,#1fa971,#2fd67e);color:#06210f;animation:cbin .2s ease-out}
+@keyframes cbin{from{transform:translateY(-100%)}}
+#cbar .cbi{width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.35);display:grid;place-items:center;flex:none;animation:cpulse 1.6s infinite}
+@keyframes cpulse{50%{box-shadow:0 0 0 7px rgba(255,255,255,.0);background:rgba(255,255,255,.5)}}
+#cbar .cbt{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.2}#cbar b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#cbar small{font-size:12.5px;opacity:.8}
+#cbar .cbb{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.35);color:#06210f;flex:none}#cbar .cbb.hang{background:#e5484d;color:#fff}
+#cbar .cbb svg{width:19px;height:19px}#cbar .cbb.moff{background:#fff}
+body.cbar #app{top:calc(48px + env(safe-area-inset-top));height:auto;bottom:0;position:absolute;left:0;right:0}
+body.cbar aside#side,body.cbar main{padding-top:0}
+/* кнопка «голосовое / кружок» */
+#bvo{position:relative;touch-action:pan-y}
+#bvo[data-mode="circle"]{color:var(--a1)}
+#bvo::after{content:'';position:absolute;bottom:5px;left:50%;width:14px;height:3px;margin-left:-7px;border-radius:2px;background:currentColor;opacity:.35}
+#call .send.off{background:rgba(255,255,255,.14)!important;color:#fff}
+#kcam:not(.off){background:#fff!important;color:#111}
+#vtiles .vt{align-content:center}
+.ctl:has(#bcp){flex-wrap:wrap;gap:8px}.ctl:has(#bcp) input{flex:1 0 100%}.ctl:has(#bcp) .btn{flex:1;height:44px;display:grid;place-items:center}
+
+/* ===== v6: просмотр фото с жестами, ответ свайпом, кнопка «вниз» ===== */
+#lb{cursor:default;background:#000;touch-action:none;overflow:hidden}
+#lb img{max-width:100vw!important;max-height:100vh!important;border-radius:0!important;touch-action:none;transform-origin:0 0;will-change:transform;-webkit-user-drag:none}
+#lbx{position:absolute;top:calc(10px + env(safe-area-inset-top));right:12px;width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.16);color:#fff;display:grid;place-items:center;z-index:2}
+#lb.drag{transition:background .0s}
+#msgs .m{touch-action:pan-y}
+#msgs .m.sw{transition:none}#msgs .m.swb{transition:transform .18s ease}
+.swi{position:absolute;left:12px;width:34px;height:34px;border-radius:50%;background:var(--p2);color:var(--a1);display:grid;place-items:center;opacity:0;pointer-events:none;z-index:3}
+#tobot{position:fixed;right:14px;width:44px;height:44px;border-radius:50%;background:var(--panel);color:var(--tx);box-shadow:0 4px 16px rgba(0,0,0,.35);display:grid;place-items:center;z-index:6;transform:scale(.6);opacity:0;pointer-events:none;transition:transform .15s,opacity .15s}
+#tobot.on{transform:none;opacity:1;pointer-events:auto}
+#bapk{display:none!important}
+
+/* ===== v7 (телефон) ===== */
+html,body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscroll-behavior:none}
+#bcon{display:none!important}
+#mec{background:none!important;border:0!important;box-shadow:none!important;height:auto;padding:0 18px;margin:0 0 4px;color:var(--mut);font-size:13px}
+.row:has(#tgtok){flex-direction:column;align-items:stretch;gap:10px}.row:has(#tgtok) input{width:100%}.row:has(#tgtok) .btn{width:100%;height:46px;display:grid;place-items:center}
+#tgst{display:block;margin-top:6px}
+.ch[data-ch]{padding:12px 14px}.ch[data-ch] small{display:block}
+/* звонок: 4 кнопки — микрофон, громкая связь, камера, завершить */
+#kmin{display:none!important}
+#call{place-items:stretch}
+#rv{width:100%;height:100%;max-width:none;max-height:none;border-radius:0;box-shadow:none;object-fit:cover}
+#cc{gap:16px!important;bottom:calc(30px + env(safe-area-inset-bottom))!important}
+#call .send{width:60px;height:60px}
+#lv{width:104px!important;right:12px!important;top:calc(12px + env(safe-area-inset-top))!important;border-radius:14px!important}
+#kflip{position:absolute!important;left:12px;top:calc(12px + env(safe-area-inset-top));width:44px!important;height:44px!important;background:rgba(0,0,0,.35)!important}
+#call.idle #kflip{opacity:0;pointer-events:none}
+#cn{top:calc(18px + env(safe-area-inset-top))!important}
+#vstrip{max-height:58vh}
+#vtiles:has(.hasv){grid-template-columns:repeat(2,1fr)}
+/* плашка активного звонка / канала: читаемый тёмный текст на зелёном, ничего не вылезает */
+#cbar .cbt{flex:1;min-width:0;overflow:hidden;justify-content:center}
+#cbar b{color:#06210f!important;font-size:15px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#cbar small{color:#0b3a22!important;opacity:1!important;font-weight:600;font-size:12.5px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* нижняя панель «Вы на связи» на телефоне не нужна: управление есть в плашке сверху (и она перекрывалась кнопкой «+») */
+#vbar{display:none!important}
+
+/* ===== v8 (телефон): ровный ряд кнопок звонка, без точек ===== */
+#bvo::after{content:none!important}
+#cc{gap:12px!important}
+#call .send,#kflip{width:56px!important;height:56px!important}
+#kflip{position:static!important;left:auto!important;top:auto!important;background:rgba(255,255,255,.14)!important}
+#kflip svg,#call .send svg{width:26px;height:26px}
