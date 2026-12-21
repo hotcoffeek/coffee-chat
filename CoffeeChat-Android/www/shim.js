@@ -49,8 +49,9 @@ const brokers=()=>window.CC_BROKERS||[...String(S.brokers||'').split(/[\s;,]+/).
 const stat=()=>setTimeout(()=>emit('istat',{up:mq.filter(c=>c.connected).length,total:mq.length}),120);
 function mqStop(){for(const c of mq)try{c.end(true)}catch{}mq=[];stat()}
 function mqStart(){mqStop();if(S.inet===false||typeof mqtt==='undefined')return;
- for(const url of brokers()){try{const c=mqtt.connect(url,{clientId:'lc'+S.id+mid().slice(0,4),reconnectPeriod:8000,connectTimeout:10000,keepalive:30,clean:true});
+ for(const url of brokers()){try{const c=mqtt.connect(url,{clientId:'lc'+S.id+mid().slice(0,4),reconnectPeriod:3000,connectTimeout:10000,keepalive:30,clean:true});
   c.on('connect',()=>{c.subscribe(TOPIC+S.id,{qos:0});c.subscribe(MB+S.id+'/+',{qos:1});stat()});c.on('close',stat);c.on('error',()=>{});c.on('message',(t,p)=>onMq(p.toString(),t));mq.push(c)}catch{}}}
+function nudge(){if(S.inet===false||typeof mqtt==='undefined')return;if(!mq.length){mqStart();return}for(const c of mq){if(!c.connected&&!c.reconnecting){try{c.reconnect()}catch{}}}stat()}
 function pub(to,obj){const s=JSON.stringify(obj);for(const c of mq)if(c.connected)try{c.publish(TOPIC+to,s,{qos:0})}catch{}}
 async function esend(id,o){const c=S.contacts[id];if(c)pub(id,{f:S.pub,i:mid(),e:1,d:await enc(c.pub,o)})}
 // ---------- протокол
@@ -101,13 +102,13 @@ const flush=async w=>{if(!w.len)return;const b=w.parts.length===1?w.parts[0]:w.p
 // ---------- API (то же, что у версии для компьютера)
 const api={
  on:(ch,fn)=>{(L[ch]=L[ch]||[]).push(fn)},
- async init(){const raw=await kv.get('S');S=raw?JSON.parse(raw):{};S.history=S.history||{};S.contacts=S.contacts||{};S.known=S.known||{};S.stickers=S.stickers||[];if(window.CC_TG&&(!S.tgtoken||S.tgdef)){S.tgtoken=window.CC_TG;S.tgname='встроенный бот';S.tgdef=true}
+ async init(){const raw=await kv.get('S');S=raw?JSON.parse(raw):{};S.history=S.history||{};S.contacts=S.contacts||{};S.known=S.known||{};S.stickers=S.stickers||[];if(window.CC_TG&&(!S.tgtoken||S.tgdef||S.tgname==='встроенный бот')){S.tgtoken=window.CC_TG;S.tgname='встроенный бот';S.tgdef=true}
   if(!S.sk){const sk=rnd(32);S.sk=b64e(sk);S.pub=b64e(nacl.scalarMult.base(sk))}mySk=b64d(S.sk);S.id=await idOf(b64d(S.pub));
   if(!S.name){const m=/;\s*([^;)]+?)\s+Build/.exec(navigator.userAgent||'');S.name=(m&&m[1])||'Мой телефон'}S.theme=S.theme||'light';save();
   mqStart();
   setInterval(()=>{if(S.inet===false)return;for(const id of Object.keys(S.contacts)){esend(id,{t:'ping'});if(pres[id]&&Date.now()-pres[id]>70000){pres[id]=0;emit('ipres',{id,on:false})}else if(pres[id])emit('ilink',{id,offer:S.id>id})}},20000);
   setTimeout(()=>{for(const id of Object.keys(S.contacts))esend(id,{t:'ping'})},2500);
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden){for(const id of Object.keys(S.contacts))esend(id,{t:'ping'})}});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden){nudge();for(const id of Object.keys(S.contacts))esend(id,{t:'ping'})}});
   const tg=await kv.get('TG');
   return{me:{id:S.id,name:S.name,named:!!S.named,avatar:S.avatar||'',theme:S.theme,stickers:S.stickers,dir:'',mic:S.mic||'',cam:S.cam||'',spk:S.spk||'',tray:false,autostart:false,code:'',iid:fmt(S.id),inet:S.inet!==false,brokers:S.brokers||'',turn:S.turn||'',contacts:cl(),
    channels:S.channels||[],pins:S.pins||[],mutes:S.mutes||[],accent:S.accent??2,autosave:!!S.autosave,tab:S.tab||'c',bg:S.bg||'coffee',bgImg:S.bgImg||'',bgDim:S.bgDim??25,txt:S.txt||'m',sound:S.sound!==false,notif:S.notif!==false,tg:S.tgname||false,hkMic:'',hkDeaf:'',hkGlobal:false},peers:[],history:S.history,lanIps:[]}},
@@ -149,17 +150,21 @@ const api={
   try{const b=await tgcall(token,'getMe');S.tgtoken=token;S.tgdef=false;S.tgname=b.username;save();return{ok:true,name:b.username}}catch(e){return{ok:false,err:'Telegram не принял токен: '+e.message}}},
  async tgpack(link){const t=String(link||'').trim(),m=t.match(/addstickers\/([A-Za-z0-9_]+)/)||t.match(/[?&]set=([A-Za-z0-9_]+)/),name=m?m[1]:(/^[A-Za-z0-9_]{3,}$/.test(t)?t:null);
   if(!name)return{ok:false,err:'Это не похоже на ссылку на стикерпак'};if(!S.tgtoken)return{ok:false,err:'Не задан токен бота'};
-  try{const set=await tgcall(S.tgtoken,'getStickerSet','name='+encodeURIComponent(name)),total=set.stickers.length,items=new Array(total);let done=0,idx=0;
-   const worker=async()=>{while(idx<total){const i=idx++,s=set.stickers[i];try{const f=await tgcall(S.tgtoken,'getFile','file_id='+encodeURIComponent(s.file_id)),u8=await tgbin(`${TGAPI}/file/bot${S.tgtoken}/${f.file_path}`);
-     if(u8.length&&u8.length<=450000){const ext=(f.file_path.match(/\.\w+$/)||[''])[0].toLowerCase();items[i]=ext==='.tgs'?{k:'tgs',d:b64e(u8),e:s.emoji}:ext==='.webm'?{k:'webm',d:dataUrl(u8,'video/webm'),e:s.emoji}:{k:'img',d:dataUrl(u8,'image/webp'),e:s.emoji}}}catch{}
+  try{const set=await tgcall(S.tgtoken,'getStickerSet','name='+encodeURIComponent(name));if(set.sticker_type==='custom_emoji')return{ok:false,skip:1,err:'Это набор эмодзи, а не стикеров'};const total=set.stickers.length,items=new Array(total);let done=0,idx=0;
+   const worker=async()=>{while(idx<total){const i=idx++,s=set.stickers[i];
+     for(let tr=0;tr<3&&!items[i];tr++){try{if(tr)await new Promise(r=>setTimeout(r,700*tr));
+      const f=await tgcall(S.tgtoken,'getFile','file_id='+encodeURIComponent(s.file_id)),u8=await tgbin(`${TGAPI}/file/bot${S.tgtoken}/${f.file_path}`);
+      if(u8.length&&u8.length<=450000){const ext=(f.file_path.match(/\.\w+$/)||[''])[0].toLowerCase();items[i]=ext==='.tgs'?{k:'tgs',d:b64e(u8),e:s.emoji}:ext==='.webm'?{k:'webm',d:dataUrl(u8,'video/webm'),e:s.emoji}:{k:'img',d:dataUrl(u8,'image/webp'),e:s.emoji}}else break}catch{}}
      emit('tgprog',{name,done:++done,total})}};
-   await Promise.all([1,2,3,4].map(worker));const its=items.filter(Boolean);if(!its.length)return{ok:false,err:'Не удалось скачать стикеры'};
+    await Promise.all([1,2,3].map(worker));const its=items.filter(Boolean);if(!its.length)return{ok:false,err:'Не удалось скачать стикеры'};
    const l=(await api.packs()).filter(p=>p.name!==name);l.push({name,title:set.title||name,added:Date.now(),items:its});await kv.set('PACKS',JSON.stringify(l));return{ok:true,title:set.title||name,count:its.length,packs:l}}catch(e){return{ok:false,err:String(e.message||e)}}},
  async hkstate(){return{}}
 };
 api.furl=p=>FS.url(p);
 window.api=api;
 try{const q=new URLSearchParams(location.search).get('brokers');if(q)window.CC_BROKERS=q.split(',')}catch{}
+addEventListener('online',()=>nudge());addEventListener('focus',()=>nudge());try{if(P.App)P.App.addListener('appStateChange',st=>{if(st&&st.isActive)nudge()})}catch{}
+setInterval(()=>{if(!document.hidden)nudge()},20000);
 // нажатие на уведомление открывает нужный чат
 try{if(P.LocalNotifications){P.LocalNotifications.requestPermissions().catch(()=>{});P.LocalNotifications.addListener('localNotificationActionPerformed',e=>{const id=e&&e.notification&&e.notification.extra&&e.notification.extra.id;if(id)emit('opench',id)})}}catch{}
 })();

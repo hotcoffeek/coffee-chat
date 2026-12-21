@@ -164,7 +164,7 @@ $('#kspk').onclick=()=>setSpk(!spk);
  c.addEventListener('touchend',e=>{if(!s)return;const dy=e.changedTouches[0].clientY-s.y,dx=e.changedTouches[0].clientX-s.x;s=null;if(dy>110&&Math.abs(dx)<90)minCall()})}
 // камера: при сворачивании приложения отключаем, при возврате включаем заново (Android не даёт камере работать в фоне)
 let camPaused=false;
-async function reopenCam(){try{const st=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:facing}}}),t=st.getVideoTracks()[0],old=ls&&ls.getVideoTracks()[0];await vTr().replaceTrack(t);if(old){ls.removeTrack(old);old.stop()}ls.addTrack(t);$('#lv').srcObject=ls}catch{}}
+async function reopenCam(){try{const st=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:facing}}}),t=st.getVideoTracks()[0],old=ls&&ls.getVideoTracks()[0];await vTr().replaceTrack(t);if(old){ls.removeTrack(old);old.stop()}ls.addTrack(t);$('#lv').play&&$('#lv').play().catch(()=>{})}catch{}}
 document.addEventListener('visibilitychange',()=>{
  if(document.hidden){const t=ls&&ls.getVideoTracks()[0];if(pc&&t&&camOn){camPaused=true;t.enabled=false}}
  else{fixLayout();if(camPaused){camPaused=false;const t=ls&&ls.getVideoTracks()[0];if(t){if(t.readyState==='ended')reopenCam();else t.enabled=true}}}});
@@ -180,4 +180,11 @@ if(KA&&bgOn())setTimeout(()=>KA.start().catch(()=>{}),1500);
  row2.innerHTML=`<div><b>Не засыпать</b><small>Если уведомления не приходят — разрешите приложению работать без ограничений батареи</small></div><div class="ctl"><button class="btn sm2" id="bgbat">Открыть</button></div>`;
  $('#sbr').insertAdjacentElement('afterend',row2);$('#sbr').insertAdjacentElement('afterend',row);
  $('#bgsw').checked=bgOn();$('#bgsw').onchange=()=>setBg($('#bgsw').checked);
- $('#bgbat').onclick=()=>{if(KA)KA.batterySettings().catch(()=>toast('Откройте: Настройки телефона → Приложения → Coffee Chat → Батарея → Без ограничений'));else toast('Доступно только в приложении для Android')}}
+ $('#bgbat').onclick=async()=>{if(!KA){toast('Доступно только в приложении для Android');return}try{await KA.batteryRequest()}catch{try{await KA.batterySettings()}catch{toast('Настройки телефона → Приложения → Coffee Chat → Батарея → Без ограничений')}}setTimeout(bgState,1500)}}
+async function bgState(){if(!KA||!$('#bgbat'))return;try{const r=await KA.batteryState();$('#bgbat').textContent=r.ignoring?'Разрешено ✓':'Разрешить'}catch{}}
+{const _ss2=showSec;showSec=function(t){_ss2(t);if(t==='net')bgState()}}
+// при первом запуске сразу просим «работать без ограничений батареи» (системное окно в одно нажатие)
+if(KA)setTimeout(async()=>{try{if(localStorage.ccBatAsked)return;localStorage.ccBatAsked='1';const r=await KA.batteryState();if(!r.ignoring)await KA.batteryRequest()}catch{}},7000);
+// подписи под кнопками звонка
+({kmic:'Микрофон',kspk:'Громкая',kcam:'Камера',kflip:'Повернуть',kend:'Завершить'});
+for(const [id,l] of Object.entries({kmic:'Микрофон',kspk:'Громкая',kcam:'Камера',kflip:'Повернуть',kend:'Завершить'})){const b=$('#'+id);if(b)b.dataset.l=l}

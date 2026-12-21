@@ -235,3 +235,9 @@ html,body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscro
 #call .send,#kflip{width:56px!important;height:56px!important}
 #kflip{position:static!important;left:auto!important;top:auto!important;background:rgba(255,255,255,.14)!important}
 #kflip svg,#call .send svg{width:26px;height:26px}
+
+/* ===== v9 (телефон): подписи под кнопками звонка ===== */
+#call .send{position:relative}
+#call .send[data-l]::after{content:attr(data-l);position:absolute;top:calc(100% + 7px);left:50%;transform:translateX(-50%);font:500 11px/1 system-ui,sans-serif;color:rgba(255,255,255,.85);white-space:nowrap;pointer-events:none}
+#cc{padding-bottom:20px;align-items:flex-start!important}
+#call.idle .send::after{opacity:0}

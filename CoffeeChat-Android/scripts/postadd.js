@@ -4,7 +4,7 @@ const root=path.join(__dirname,'..'),main=path.join(root,'android','app','src','
 const man=path.join(main,'AndroidManifest.xml');
 if(!fs.existsSync(man)){console.error('Сначала выполните: npx cap add android');process.exit(1)}
 let x=fs.readFileSync(man,'utf8');
-const perms=['INTERNET','ACCESS_NETWORK_STATE','ACCESS_WIFI_STATE','CAMERA','RECORD_AUDIO','MODIFY_AUDIO_SETTINGS','POST_NOTIFICATIONS','VIBRATE','WAKE_LOCK','BLUETOOTH_CONNECT','FOREGROUND_SERVICE','FOREGROUND_SERVICE_DATA_SYNC'];
+const perms=['INTERNET','ACCESS_NETWORK_STATE','ACCESS_WIFI_STATE','CAMERA','RECORD_AUDIO','MODIFY_AUDIO_SETTINGS','POST_NOTIFICATIONS','VIBRATE','WAKE_LOCK','BLUETOOTH_CONNECT','FOREGROUND_SERVICE','FOREGROUND_SERVICE_DATA_SYNC','REQUEST_IGNORE_BATTERY_OPTIMIZATIONS'];
 let add='';
 for(const p of perms)if(!x.includes('android.permission.'+p+'"'))add+=`    <uses-permission android:name="android.permission.${p}" />\n`;
 for(const f of ['camera','microphone'])if(!x.includes('android.hardware.'+f+'"'))add+=`    <uses-feature android:name="android.hardware.${f}" android:required="false" />\n`;

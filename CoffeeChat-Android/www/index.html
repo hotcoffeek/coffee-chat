@@ -467,6 +467,12 @@ html,body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscro
 #call .send,#kflip{width:56px!important;height:56px!important}
 #kflip{position:static!important;left:auto!important;top:auto!important;background:rgba(255,255,255,.14)!important}
 #kflip svg,#call .send svg{width:26px;height:26px}
+
+/* ===== v9 (телефон): подписи под кнопками звонка ===== */
+#call .send{position:relative}
+#call .send[data-l]::after{content:attr(data-l);position:absolute;top:calc(100% + 7px);left:50%;transform:translateX(-50%);font:500 11px/1 system-ui,sans-serif;color:rgba(255,255,255,.85);white-space:nowrap;pointer-events:none}
+#cc{padding-bottom:20px;align-items:flex-start!important}
+#call.idle .send::after{opacity:0}
 </style></head><body>
 <div id="app">
 <aside id="side">
@@ -626,7 +632,7 @@ function accent(i){const a=ACC[i]||ACC[0],r=document.documentElement.style;r.set
 function txt(s){document.documentElement.style.setProperty('--fs',({s:'13px',m:'14.5px',l:'16.5px'})[s]||'14.5px');document.querySelectorAll('[data-ts]').forEach(b=>b.classList.toggle('on',b.dataset.ts===s))}
 function renderMe(){$('#mea').innerHTML=AV(me.avatar,me.name);$('#men').textContent=me.name;$('#mec').textContent=me.iid||'—'}
 const prev=m=>m.del?'Сообщение удалено':m.kind==='text'||m.kind==='sys'?(m.text||'').slice(0,40):m.kind==='sticker'?'Стикер '+(m.e||m.text||''):m.kind==='contact'?'Контакт'+(m.cid&&(contacts[m.cid]||peers[m.cid])?': '+pname(m.cid):''):m.kind==='circle'?'Кружок':m.kind==='voice'?'🎤 Голосовое':'📎 '+m.name;
-const pname=id=>isCh(id)?(chOf(id)?.name||'Канал'):((me&&me.nicks&&me.nicks[id])||peers[id]?.name||contacts[id]?.name||chats[id]?.name||id);
+const pname=id=>isCh(id)?(chOf(id)?.name||'Канал'):pnameU(id);
 const isTyping=id=>(typingUntil[id]||0)>Date.now();
 const hhmm=t=>new Date(t).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
 function renderPeers(){if(me){vsweep();flushAll()}const ids=[...new Set([...Object.keys(peers),...Object.keys(contacts),...Object.keys(chats)])].filter(x=>!x.startsWith('ch:'));
@@ -688,7 +694,7 @@ function onCtl(id,m){if(m.op==='chan'||m.op==='chdel'||m.op==='cmsg'||m.op==='cj
  else if(m.op==='read'){c.msgs.forEach(x=>{if(x.me&&x.st&&x.ts<=m.upto&&x.st<3){x.st=3;if(id===cur)updMsg(x)}});persist(id)}
  else if(m.op==='react'){const x=f(m.mid);if(x){x.rx=x.rx||{};if(m.emo)x.rx.peer=m.emo;else delete x.rx.peer;persist(id);if(id===cur)updMsg(x)}}
  else if(m.op==='edit'){const x=f(m.mid);if(x&&!x.me){x.text=m.text;x.edited=1;persist(id);if(id===cur)updMsg(x)}}
- else if(m.op==='del'){const x=f(m.mid);if(x&&!x.me){x.del=1;x.text='';x.img=x.vid=x.tgs=undefined;persist(id);if(id===cur)updMsg(x)}}}
+ else if(m.op==='del'){const x=f(m.mid);if(x&&!x.me)purgeMsg(id,m.mid)}}
 function markRead(id){const c=chats[id];if(!c||!peers[id]||!document.hasFocus())return;const l=[...c.msgs].reverse().find(x=>!x.me&&x.id&&['text','sticker'].includes(x.kind));
  if(l&&(c.readUpto||0)<l.ts){c.readUpto=l.ts;ctl(id,{op:'read',upto:l.ts})}}
 function add(id,m){if(m.kind==='ctl'){onCtl(id,m);return}
@@ -745,7 +751,7 @@ $('#msgs').oncontextmenu=e=>{const el=e.target.closest('.m');if(!el)return;e.pre
   if(m.path)it.push(['📂 Открыть файл',()=>api.open(m.path)]);
   if(m.me&&m.kind==='text'&&!g)it.push(['✏ Изменить',()=>setEdit(m)])}
  it.push(['🗑 Удалить у себя',()=>{const c=C(cur);c.msgs=c.msgs.filter(x=>x!==m);persist(cur);const o=$('#msgs').querySelector(`[data-mid="${m.id}"]`);o&&o.remove()}]);
- if(m.me&&!m.del&&!g&&['text','sticker'].includes(m.kind))it.push(['🗑 Удалить у всех',()=>{m.del=1;m.text='';m.img=m.vid=m.tgs=undefined;persist(cur);updMsg(m);ctl(cur,{op:'del',mid:m.id})},'dg']);
+ if(m.me&&!m.del&&!g)it.push(['🗑 Удалить у всех',()=>{purgeMsg(cur,m.id);ctl(cur,{op:'del',mid:m.id})},'dg']);
  showCtx(e.clientX,e.clientY,m.del||g?null:RXE,it)};
 $('#pl').oncontextmenu=e=>{const p=e.target.closest('.p');if(!p)return;e.preventDefault();const id=p.dataset.id,pins=me.pins||[],mu=me.mutes||[];ctxRx=null;
  showCtx(e.clientX,e.clientY,null,[[pins.includes(id)?'📌 Открепить':'📌 Закрепить',()=>{me.pins=pins.includes(id)?pins.filter(x=>x!==id):[...pins,id];api.set({pins:me.pins});renderPeers()}],
@@ -1158,7 +1164,7 @@ $('#msgs').oncontextmenu=e=>{const el=e.target.closest('.m');if(!el)return;e.pre
   if(m.kind==='sticker'&&(m.img||m.vid||m.tgs))it.push(['Сохранить стикер',()=>{me.stickers.push({k:m.img?'img':m.vid?'webm':'tgs',d:m.img||m.vid||m.tgs,e:m.e});api.set({stickers:me.stickers});toast('Стикер добавлен в «Мои»')},'','star']);
   if(m.path)it.push(['Открыть файл',()=>api.open(m.path),'','ext']);if(m.me&&m.kind==='text'&&!g)it.push(['Изменить',()=>setEdit(m),'','edit'])}
  it.push('-');it.push(['Удалить у себя',()=>{dropMsg(cur,m.id)},'','trash']);
- if(m.me&&!m.del&&!g&&['text','sticker'].includes(m.kind))it.push(['Удалить у всех',()=>{m.del=1;m.text='';m.img=m.vid=m.tgs=undefined;persist(cur);updMsg(m);ctl(cur,{op:'del',mid:m.id})},'dg','trash']);
+ if(m.me&&!m.del&&!g)it.push(['Удалить у всех',()=>{purgeMsg(cur,m.id);ctl(cur,{op:'del',mid:m.id})},'dg','trash']);
  showCtx(e.clientX,e.clientY,m.del||g?null:RXE,it)};
 $('#pl').oncontextmenu=e=>{const p=e.target.closest('.p');if(!p)return;e.preventDefault();const id=p.dataset.id,pins=me.pins||[],mu=me.mutes||[];ctxRx=null;
  showCtx(e.clientX,e.clientY,null,[[pins.includes(id)?'Открепить':'Закрепить',()=>{me.pins=pins.includes(id)?pins.filter(x=>x!==id):[...pins,id];api.set({pins:me.pins});renderPeers()},'','pin'],
@@ -1591,7 +1597,7 @@ let facing='user';
 async function flipCam(){if(!pc||!ls||!camOn)return;const old=ls.getVideoTracks()[0],prev=facing;facing=facing==='user'?'environment':'user';
  try{if(old){ls.removeTrack(old);old.stop()}
   const st=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:facing},width:{ideal:1280},height:{ideal:720}}}),t=st.getVideoTracks()[0];
-  await vTr().replaceTrack(t);ls.addTrack(t);$('#lv').srcObject=ls;$('#lv').style.transform=facing==='user'?'scaleX(-1)':'none'}
+  await vTr().replaceTrack(t);ls.addTrack(t);$('#lv').play&&$('#lv').play().catch(()=>{});$('#lv').style.transform=facing==='user'?'scaleX(-1)':'none'}
  catch(e){facing=prev;toast('Не удалось переключить камеру');try{const st=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:facing}}}),t=st.getVideoTracks()[0];await vTr().replaceTrack(t);ls.addTrack(t);$('#lv').srcObject=ls}catch{}}}
 $('#kflip').onclick=flipCam;
 {const _cu=camUi;camUi=function(){_cu();$('#kflip').hidden=!(camOn&&COARSE)}}
@@ -1608,18 +1614,34 @@ Object.assign(ic,{flip:'<path d="M4 8a2 2 0 0 1 2-2h1.5l1.2-1.8h6.6L16.5 6H18a2 
 {const s=document.querySelector('details.adv summary');if(s)s.addEventListener('click',e=>{e.preventDefault();const d=s.parentElement;d.open=!d.open})}
 api.on('apkprog',({p})=>{const b=$('#bapk');if(b)b.dataset.p=p+'%'});
 // --- стикерпаки по умолчанию: загружаются тихо в фоне при первом запуске
-const SEED=['BadConina','GreatMindsColor','TikTok_cats_animals','TeleDucks','catsunicmass','stalin_zbs','l29ffA4SEmfUalsr4ZgA0Tjkh_by_literalmebot','Meme_stickers','Megaarm_by_TgEmodziBot','vvgir','Bender','Ostrov_sokrovishch','ShadowKitty','PinkPanthere','HotCherry','UtyaDuck','FunkyGoose','Pepetopanim'];
+const SEED=['BadConina','GreatMindsColor','TikTok_cats_animals','TeleDucks','catsunicmass','stalin_zbs','l29ffA4SEmfUalsr4ZgA0Tjkh_by_literalmebot','Meme_stickers','vvgir','Bender','Ostrov_sokrovishch','ShadowKitty','PinkPanthere','HotCherry','UtyaDuck','FunkyGoose','Pepetopanim'];
 let seeding=false;
-async function seedStickers(){if(seeding||!me||!me.tg)return;seeding=true;let done=[];try{done=JSON.parse(localStorage.ccSeedDone||'[]')}catch{}
+async function seedStickers(){try{if(!localStorage.ccRmMega){localStorage.ccRmMega='1';if((packs||[]).some(p=>p.name==='Megaarm_by_TgEmodziBot')){packs=await api.delpack('Megaarm_by_TgEmodziBot');try{renderPacksList();renderPan()}catch{}}}}catch{}
+ if(seeding||!me||!me.tg)return;seeding=true;let done=[];try{done=JSON.parse(localStorage.ccSeedDone||'[]')}catch{}
  const save=()=>{try{localStorage.ccSeedDone=JSON.stringify(done)}catch{}};
  for(const n of SEED){const have=new Set((packs||[]).map(p=>String(p.name).toLowerCase()));
   if(done.includes(n)||have.has(n.toLowerCase())){if(!done.includes(n)){done.push(n);save()}continue}
   try{const r=await api.tgpack('https://t.me/addstickers/'+n);
    if(r&&r.ok){packs=r.packs;done.push(n);save();try{renderPacksList();if(!$('#pan').hidden)renderPan()}catch{}}
-   else if(r&&/STICKERSET_INVALID|не найден|not found/i.test(r.err||'')){done.push(n);save()}}catch{}
+   else if(r&&(r.skip||/STICKERSET_INVALID|не найден|not found/i.test(r.err||''))){done.push(n);save()}}catch{}
   await new Promise(r=>setTimeout(r,1500))}
  seeding=false}
 setTimeout(seedStickers,9000);
+
+
+// ===== v9 =====
+function purgeMsg(id,mid){const c=C(id);if(!c)return;const k=c.msgs.findIndex(x=>x.id===mid);if(k<0)return;c.msgs.splice(k,1);persist(id);
+ if(id===cur){const el=document.querySelector('#msgs [data-mid="'+String(mid).replace(/"/g,'')+'"]');if(el)el.remove()}try{renderPeers()}catch{}}
+function pnameU(id){const nk=me&&me.nicks&&me.nicks[id];if(nk)return nk;const nm=o=>(me&&me.nicks&&me.nicks[o])||(peers[o]&&peers[o].name)||(contacts[o]&&contacts[o].name)||(chats[o]&&chats[o].name)||'';
+ const base=nm(id)||id;if(!isUid(id)||base===id)return base;
+ for(const o of new Set([...Object.keys(peers),...Object.keys(contacts)]))if(o!==id&&isUid(o)&&nm(o)===base)return base+' ·'+id.slice(-4);return base}
+// --- видеостикеры: прозрачная заставка (без серого «play») и запуск только видимых
+{const PO='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
+ const io='IntersectionObserver' in window?new IntersectionObserver(es=>{for(const e of es){const v=e.target;if(e.isIntersecting){const q=v.play();if(q&&q.catch)q.catch(()=>{})}else v.pause()}},{rootMargin:'120px'}):null;
+ const fix=v=>{if(v.__f)return;v.__f=1;if(!v.hasAttribute('poster'))v.setAttribute('poster',PO);if(io&&v.muted&&v.loop&&String(v.src).startsWith('data:video'))io.observe(v)};
+ document.querySelectorAll('video').forEach(fix);
+ new MutationObserver(ms=>{for(const m of ms)for(const n of m.addedNodes){if(n.nodeType!==1)continue;if(n.tagName==='VIDEO')fix(n);else if(n.querySelectorAll)n.querySelectorAll('video').forEach(fix)}}).observe(document.body,{childList:true,subtree:true})}
+{const ab=document.querySelector('.sec[data-sec=about]');if(ab)ab.insertAdjacentHTML('beforeend','<small style="display:block;margin-top:12px;opacity:.7">Сборка v9 · 21.12.2026</small>')}
 
 (async()=>{const d=await api.init();me=d.me;lanIps=d.lanIps;chats=d.history;me.stickers=(me.stickers||[]).map(x=>typeof x==='string'?{k:'img',d:x}:x);
  d.peers.forEach(p=>lanPeers[p.id]=p);(me.contacts||[]).forEach(c=>contacts[c.id]=c);try{packs=await api.packs()}catch{}
@@ -1792,7 +1814,7 @@ $('#kspk').onclick=()=>setSpk(!spk);
  c.addEventListener('touchend',e=>{if(!s)return;const dy=e.changedTouches[0].clientY-s.y,dx=e.changedTouches[0].clientX-s.x;s=null;if(dy>110&&Math.abs(dx)<90)minCall()})}
 // камера: при сворачивании приложения отключаем, при возврате включаем заново (Android не даёт камере работать в фоне)
 let camPaused=false;
-async function reopenCam(){try{const st=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:facing}}}),t=st.getVideoTracks()[0],old=ls&&ls.getVideoTracks()[0];await vTr().replaceTrack(t);if(old){ls.removeTrack(old);old.stop()}ls.addTrack(t);$('#lv').srcObject=ls}catch{}}
+async function reopenCam(){try{const st=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:facing}}}),t=st.getVideoTracks()[0],old=ls&&ls.getVideoTracks()[0];await vTr().replaceTrack(t);if(old){ls.removeTrack(old);old.stop()}ls.addTrack(t);$('#lv').play&&$('#lv').play().catch(()=>{})}catch{}}
 document.addEventListener('visibilitychange',()=>{
  if(document.hidden){const t=ls&&ls.getVideoTracks()[0];if(pc&&t&&camOn){camPaused=true;t.enabled=false}}
  else{fixLayout();if(camPaused){camPaused=false;const t=ls&&ls.getVideoTracks()[0];if(t){if(t.readyState==='ended')reopenCam();else t.enabled=true}}}});
@@ -1808,6 +1830,13 @@ if(KA&&bgOn())setTimeout(()=>KA.start().catch(()=>{}),1500);
  row2.innerHTML=`<div><b>Не засыпать</b><small>Если уведомления не приходят — разрешите приложению работать без ограничений батареи</small></div><div class="ctl"><button class="btn sm2" id="bgbat">Открыть</button></div>`;
  $('#sbr').insertAdjacentElement('afterend',row2);$('#sbr').insertAdjacentElement('afterend',row);
  $('#bgsw').checked=bgOn();$('#bgsw').onchange=()=>setBg($('#bgsw').checked);
- $('#bgbat').onclick=()=>{if(KA)KA.batterySettings().catch(()=>toast('Откройте: Настройки телефона → Приложения → Coffee Chat → Батарея → Без ограничений'));else toast('Доступно только в приложении для Android')}}
+ $('#bgbat').onclick=async()=>{if(!KA){toast('Доступно только в приложении для Android');return}try{await KA.batteryRequest()}catch{try{await KA.batterySettings()}catch{toast('Настройки телефона → Приложения → Coffee Chat → Батарея → Без ограничений')}}setTimeout(bgState,1500)}}
+async function bgState(){if(!KA||!$('#bgbat'))return;try{const r=await KA.batteryState();$('#bgbat').textContent=r.ignoring?'Разрешено ✓':'Разрешить'}catch{}}
+{const _ss2=showSec;showSec=function(t){_ss2(t);if(t==='net')bgState()}}
+// при первом запуске сразу просим «работать без ограничений батареи» (системное окно в одно нажатие)
+if(KA)setTimeout(async()=>{try{if(localStorage.ccBatAsked)return;localStorage.ccBatAsked='1';const r=await KA.batteryState();if(!r.ignoring)await KA.batteryRequest()}catch{}},7000);
+// подписи под кнопками звонка
+({kmic:'Микрофон',kspk:'Громкая',kcam:'Камера',kflip:'Повернуть',kend:'Завершить'});
+for(const [id,l] of Object.entries({kmic:'Микрофон',kspk:'Громкая',kcam:'Камера',kflip:'Повернуть',kend:'Завершить'})){const b=$('#'+id);if(b)b.dataset.l=l}
 
 </script></body></html>

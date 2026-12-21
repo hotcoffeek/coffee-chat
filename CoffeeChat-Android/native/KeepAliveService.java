@@ -9,12 +9,14 @@ import android.content.Intent;
 import android.content.pm.ServiceInfo;
 import android.os.Build;
 import android.os.IBinder;
+import android.os.PowerManager;
 
 import androidx.core.app.NotificationCompat;
 
 /** Фоновая служба: держит приложение живым, чтобы сообщения и звонки приходили, когда оно свёрнуто. */
 public class KeepAliveService extends Service {
     static final String CHANNEL = "cc_keepalive";
+    private PowerManager.WakeLock wl;
 
     @Override
     public IBinder onBind(Intent intent) {
@@ -46,6 +48,22 @@ public class KeepAliveService extends Service {
         } else {
             startForeground(7, n);
         }
+        if (wl == null) {
+            PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
+            wl = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "CoffeeChat:keepalive");
+            wl.setReferenceCounted(false);
+        }
+        if (!wl.isHeld()) {
+            wl.acquire();
+        }
         return START_STICKY;
+    }
+
+    @Override
+    public void onDestroy() {
+        if (wl != null && wl.isHeld()) {
+            wl.release();
+        }
+        super.onDestroy();
     }
 }
