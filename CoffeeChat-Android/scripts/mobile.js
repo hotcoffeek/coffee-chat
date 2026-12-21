@@ -168,3 +168,16 @@ async function reopenCam(){try{const st=await navigator.mediaDevices.getUserMedi
 document.addEventListener('visibilitychange',()=>{
  if(document.hidden){const t=ls&&ls.getVideoTracks()[0];if(pc&&t&&camOn){camPaused=true;t.enabled=false}}
  else{fixLayout();if(camPaused){camPaused=false;const t=ls&&ls.getVideoTracks()[0];if(t){if(t.readyState==='ended')reopenCam();else t.enabled=true}}}});
+
+// ===== v8 (телефон): работа в фоне =====
+const KA=NAT?Capacitor.registerPlugin('KeepAlive'):null;
+const bgOn=()=>{try{return localStorage.ccBg!=='0'}catch{return true}};
+function setBg(on){try{localStorage.ccBg=on?'1':'0'}catch{}if(KA)(on?KA.start():KA.stop()).catch(()=>{})}
+if(KA&&bgOn())setTimeout(()=>KA.start().catch(()=>{}),1500);
+{const row=document.createElement('div');row.className='set';
+ row.innerHTML=`<div><b>Работа в фоне</b><small>Уведомления о сообщениях и звонках, когда приложение свёрнуто</small></div><div class="ctl"><label class="sw"><input type="checkbox" id="bgsw"><i></i></label></div>`;
+ const row2=document.createElement('div');row2.className='set';
+ row2.innerHTML=`<div><b>Не засыпать</b><small>Если уведомления не приходят — разрешите приложению работать без ограничений батареи</small></div><div class="ctl"><button class="btn sm2" id="bgbat">Открыть</button></div>`;
+ $('#sbr').insertAdjacentElement('afterend',row2);$('#sbr').insertAdjacentElement('afterend',row);
+ $('#bgsw').checked=bgOn();$('#bgsw').onchange=()=>setBg($('#bgsw').checked);
+ $('#bgbat').onclick=()=>{if(KA)KA.batterySettings().catch(()=>toast('Откройте: Настройки телефона → Приложения → Coffee Chat → Батарея → Без ограничений'));else toast('Доступно только в приложении для Android')}}

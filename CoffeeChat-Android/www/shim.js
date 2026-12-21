@@ -101,7 +101,7 @@ const flush=async w=>{if(!w.len)return;const b=w.parts.length===1?w.parts[0]:w.p
 // ---------- API (то же, что у версии для компьютера)
 const api={
  on:(ch,fn)=>{(L[ch]=L[ch]||[]).push(fn)},
- async init(){const raw=await kv.get('S');S=raw?JSON.parse(raw):{};S.history=S.history||{};S.contacts=S.contacts||{};S.known=S.known||{};S.stickers=S.stickers||[];if(window.CC_TG&&!S.tgtoken){S.tgtoken=window.CC_TG;S.tgname='встроенный бот'}
+ async init(){const raw=await kv.get('S');S=raw?JSON.parse(raw):{};S.history=S.history||{};S.contacts=S.contacts||{};S.known=S.known||{};S.stickers=S.stickers||[];if(window.CC_TG&&(!S.tgtoken||S.tgdef)){S.tgtoken=window.CC_TG;S.tgname='встроенный бот';S.tgdef=true}
   if(!S.sk){const sk=rnd(32);S.sk=b64e(sk);S.pub=b64e(nacl.scalarMult.base(sk))}mySk=b64d(S.sk);S.id=await idOf(b64d(S.pub));
   if(!S.name){const m=/;\s*([^;)]+?)\s+Build/.exec(navigator.userAgent||'');S.name=(m&&m[1])||'Мой телефон'}S.theme=S.theme||'light';save();
   mqStart();
@@ -146,7 +146,7 @@ const api={
  async packs(){const l=await kv.get('PACKS');return l?JSON.parse(l):[]},
  async delpack(name){const l=(await api.packs()).filter(p=>p.name!==name);await kv.set('PACKS',JSON.stringify(l));return l},
  async tgtoken(token){token=String(token||'').trim();if(!/^\d+:[\w-]{20,}$/.test(token))return{ok:false,err:'Неверный формат токена (он выглядит как 123456789:AAH…)'};
-  try{const b=await tgcall(token,'getMe');S.tgtoken=token;S.tgname=b.username;save();return{ok:true,name:b.username}}catch(e){return{ok:false,err:'Telegram не принял токен: '+e.message}}},
+  try{const b=await tgcall(token,'getMe');S.tgtoken=token;S.tgdef=false;S.tgname=b.username;save();return{ok:true,name:b.username}}catch(e){return{ok:false,err:'Telegram не принял токен: '+e.message}}},
  async tgpack(link){const t=String(link||'').trim(),m=t.match(/addstickers\/([A-Za-z0-9_]+)/)||t.match(/[?&]set=([A-Za-z0-9_]+)/),name=m?m[1]:(/^[A-Za-z0-9_]{3,}$/.test(t)?t:null);
   if(!name)return{ok:false,err:'Это не похоже на ссылку на стикерпак'};if(!S.tgtoken)return{ok:false,err:'Не задан токен бота'};
   try{const set=await tgcall(S.tgtoken,'getStickerSet','name='+encodeURIComponent(name)),total=set.stickers.length,items=new Array(total);let done=0,idx=0;

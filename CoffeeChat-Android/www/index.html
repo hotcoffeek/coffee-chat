@@ -222,6 +222,14 @@ details.adv summary::after{content:'';float:right;width:8px;height:8px;border-ri
 #cc,#cn{transition:opacity .3s}
 #call.idle #cc,#call.idle #cn{opacity:0;pointer-events:none}
 #kspk.act{background:#fff!important;color:#111}
+/* ===== v8 ===== */
+.m.bare:has(.pic){position:relative;padding:0;overflow:hidden;border-radius:18px;background:none!important}
+.m.bare:has(.pic) .pic{border-radius:18px;margin:0;max-width:min(340px,72vw);max-height:440px}
+.m.bare:has(.pic) time{position:absolute;right:8px;bottom:8px;margin:0}
+#vjoin.hang,.chj.on{display:none!important}
+.set:has(#scode){flex-wrap:wrap}.set:has(#scode) .ctl{flex:1 1 100%;min-width:0}#scode{flex:1 1 180px;min-width:150px}
+details.adv summary:focus,details.adv summary:focus-visible{outline:none}details.adv summary{user-select:none}
+#bapk{position:relative}#bapk.busy svg{opacity:.12}#bapk.busy::after{content:attr(data-p);position:absolute;inset:0;display:grid;place-items:center;font:700 13px system-ui,sans-serif;color:var(--on)}
 /* ===== Coffee Chat Android ===== */
 html,body{height:100%;overscroll-behavior:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 body{font-size:16px;-webkit-user-select:none;user-select:none}input,textarea,.m{-webkit-user-select:text;user-select:text}
@@ -452,6 +460,13 @@ html,body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscro
 #cbar small{color:#0b3a22!important;opacity:1!important;font-weight:600;font-size:12.5px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* нижняя панель «Вы на связи» на телефоне не нужна: управление есть в плашке сверху (и она перекрывалась кнопкой «+») */
 #vbar{display:none!important}
+
+/* ===== v8 (телефон): ровный ряд кнопок звонка, без точек ===== */
+#bvo::after{content:none!important}
+#cc{gap:12px!important}
+#call .send,#kflip{width:56px!important;height:56px!important}
+#kflip{position:static!important;left:auto!important;top:auto!important;background:rgba(255,255,255,.14)!important}
+#kflip svg,#call .send svg{width:26px;height:26px}
 </style></head><body>
 <div id="app">
 <aside id="side">
@@ -1214,7 +1229,7 @@ function add(id,m){if(m.kind==='ctl'){onCtl(id,m);return}
  if(id===cur)drawMsg(m);if(!m.ph)notifyIn(id,c,m);
  updTitle();renderPeers();if(isCh(id))renderChans()}
 function mel(m){const d=document.createElement('div');d.dataset.mid=m.id;
- const bare=['sticker','circle'].includes(m.kind)&&!m.del&&!m.reply&&!m.ph&&!(m.me&&m.pend&&m.path);
+ const isPic=!!m.path&&/\.(png|jpe?g|gif|webp|bmp)$/i.test(m.name||'')&&m.kind!=='voice'&&m.kind!=='circle';const bare=(['sticker','circle'].includes(m.kind)||isPic)&&!m.del&&!m.reply&&!m.ph&&!(m.me&&m.pend&&m.path);
  d.className='m '+(m.me?'me':'in')+(bare?' bare':'');let h='';
  if(isCh(cur)&&!m.me&&m.from&&!m.del)h+=`<b class="sn" style="color:hsl(${[...m.from].reduce((a,c)=>a+c.charCodeAt(0),0)*47%360},60%,62%)">${esc(m.name||pname(m.from))}</b>`;
  if(m.reply)h+=`<div class="q" data-goto="${m.reply.id}"><b>${esc(m.reply.name||'')}</b><span>${esc(m.reply.text||'')}</span></div>`;
@@ -1586,6 +1601,26 @@ if(typeof window.CC_NATIVE==='undefined'){const bar=$('#dbar');if(bar){const put
   if(host){if(bar.previousElementSibling!==host)host.insertAdjacentElement('afterend',bar)}else if(bar.parentElement!==$('main')||bar!==$('main').firstElementChild)$('main').insertAdjacentElement('afterbegin',bar)};
  setInterval(put,400);put()}}
 
+
+// ===== v8 =====
+Object.assign(ic,{flip:'<path d="M4 8a2 2 0 0 1 2-2h1.5l1.2-1.8h6.6L16.5 6H18a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M9.2 12.3a2.9 2.9 0 0 1 5.1-1.2M14.8 13.7a2.9 2.9 0 0 1-5.1 1.2"/><polyline points="14.6 9 14.4 11.2 12.3 11"/><polyline points="9.4 17 9.6 14.8 11.7 15"/>'});
+['kflip','kspk'].forEach(id=>{const b=$('#'+id);if(b)b.innerHTML=svg(b.dataset.i)});
+{const s=document.querySelector('details.adv summary');if(s)s.addEventListener('click',e=>{e.preventDefault();const d=s.parentElement;d.open=!d.open})}
+api.on('apkprog',({p})=>{const b=$('#bapk');if(b)b.dataset.p=p+'%'});
+// --- стикерпаки по умолчанию: загружаются тихо в фоне при первом запуске
+const SEED=['BadConina','GreatMindsColor','TikTok_cats_animals','TeleDucks','catsunicmass','stalin_zbs','l29ffA4SEmfUalsr4ZgA0Tjkh_by_literalmebot','Meme_stickers','Megaarm_by_TgEmodziBot','vvgir','Bender','Ostrov_sokrovishch','ShadowKitty','PinkPanthere','HotCherry','UtyaDuck','FunkyGoose','Pepetopanim'];
+let seeding=false;
+async function seedStickers(){if(seeding||!me||!me.tg)return;seeding=true;let done=[];try{done=JSON.parse(localStorage.ccSeedDone||'[]')}catch{}
+ const save=()=>{try{localStorage.ccSeedDone=JSON.stringify(done)}catch{}};
+ for(const n of SEED){const have=new Set((packs||[]).map(p=>String(p.name).toLowerCase()));
+  if(done.includes(n)||have.has(n.toLowerCase())){if(!done.includes(n)){done.push(n);save()}continue}
+  try{const r=await api.tgpack('https://t.me/addstickers/'+n);
+   if(r&&r.ok){packs=r.packs;done.push(n);save();try{renderPacksList();if(!$('#pan').hidden)renderPan()}catch{}}
+   else if(r&&/STICKERSET_INVALID|не найден|not found/i.test(r.err||'')){done.push(n);save()}}catch{}
+  await new Promise(r=>setTimeout(r,1500))}
+ seeding=false}
+setTimeout(seedStickers,9000);
+
 (async()=>{const d=await api.init();me=d.me;lanIps=d.lanIps;chats=d.history;me.stickers=(me.stickers||[]).map(x=>typeof x==='string'?{k:'img',d:x}:x);
  d.peers.forEach(p=>lanPeers[p.id]=p);(me.contacts||[]).forEach(c=>contacts[c.id]=c);try{packs=await api.packs()}catch{}
  me.channels=me.channels||[];api.iallow(allMembers());Object.values(chats).forEach(c=>{c.msgs=(c.msgs||[]).filter(m=>!m.ph)});theme(me.theme);accent(me.accent==null?2:me.accent);txt(me.txt);applyBg();setTab(me.tab||'c');renderMe();mergePeers();renderChans();updTitle()})();
@@ -1761,5 +1796,18 @@ async function reopenCam(){try{const st=await navigator.mediaDevices.getUserMedi
 document.addEventListener('visibilitychange',()=>{
  if(document.hidden){const t=ls&&ls.getVideoTracks()[0];if(pc&&t&&camOn){camPaused=true;t.enabled=false}}
  else{fixLayout();if(camPaused){camPaused=false;const t=ls&&ls.getVideoTracks()[0];if(t){if(t.readyState==='ended')reopenCam();else t.enabled=true}}}});
+
+// ===== v8 (телефон): работа в фоне =====
+const KA=NAT?Capacitor.registerPlugin('KeepAlive'):null;
+const bgOn=()=>{try{return localStorage.ccBg!=='0'}catch{return true}};
+function setBg(on){try{localStorage.ccBg=on?'1':'0'}catch{}if(KA)(on?KA.start():KA.stop()).catch(()=>{})}
+if(KA&&bgOn())setTimeout(()=>KA.start().catch(()=>{}),1500);
+{const row=document.createElement('div');row.className='set';
+ row.innerHTML=`<div><b>Работа в фоне</b><small>Уведомления о сообщениях и звонках, когда приложение свёрнуто</small></div><div class="ctl"><label class="sw"><input type="checkbox" id="bgsw"><i></i></label></div>`;
+ const row2=document.createElement('div');row2.className='set';
+ row2.innerHTML=`<div><b>Не засыпать</b><small>Если уведомления не приходят — разрешите приложению работать без ограничений батареи</small></div><div class="ctl"><button class="btn sm2" id="bgbat">Открыть</button></div>`;
+ $('#sbr').insertAdjacentElement('afterend',row2);$('#sbr').insertAdjacentElement('afterend',row);
+ $('#bgsw').checked=bgOn();$('#bgsw').onchange=()=>setBg($('#bgsw').checked);
+ $('#bgbat').onclick=()=>{if(KA)KA.batterySettings().catch(()=>toast('Откройте: Настройки телефона → Приложения → Coffee Chat → Батарея → Без ограничений'));else toast('Доступно только в приложении для Android')}}
 
 </script></body></html>
