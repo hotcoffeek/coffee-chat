@@ -1,3 +1,4 @@
+window.__errs=[];const logErr=(w,e)=>{try{__errs.push(w+': '+((e&&e.message)||e))}catch{}};addEventListener('error',e=>logErr('js',(e.message||'')+' @'+e.lineno));addEventListener('unhandledrejection',e=>logErr('promise',e.reason));
 const PL=n=>{try{return window.Capacitor?((Capacitor.Plugins&&Capacitor.Plugins[n])||Capacitor.registerPlugin(n)):null}catch{return null}};
 const P=new Proxy({},{get:(t,n)=>typeof n==='string'?PL(n):undefined});
 // ===== Coffee Chat Android: навигация, свайпы, долгое нажатие, кнопка «назад» =====
@@ -140,7 +141,7 @@ ic.chev='<polyline points="6 9 12 15 18 9"/>';
 
 // ===== v7 (телефон) =====
 const NAT=!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());
-const CA=NAT?Capacitor.registerPlugin('CallAudio'):null;
+const CA=NAT?PL('CallAudio'):null;
 // статус-бар под тему
 {const _t=theme;theme=function(t){_t(t);try{P.StatusBar.setBackgroundColor({color:t==='light'?'#ffffff':'#0d0f15'});P.StatusBar.setStyle({style:t==='light'?'LIGHT':'DARK'})}catch{}}}
 // нижние панели закрываются свайпом вниз
@@ -172,7 +173,7 @@ document.addEventListener('visibilitychange',()=>{
  else{clearTimeout(window.__hT);fixLayout();if(camPaused){camPaused=false;const t=ls&&ls.getVideoTracks()[0];if(t){if(t.readyState==='ended')reopenCam();else t.enabled=true}}}});
 
 // ===== v10 (телефон): уведомления, работа в фоне, звонок в шторке =====
-const KA=NAT?Capacitor.registerPlugin('KeepAlive'):null,LN=P.LocalNotifications;
+const KA=NAT?PL('KeepAlive'):null,LN=PL('LocalNotifications');
 const bgOn=()=>{try{return localStorage.ccBg!=='0'}catch{return true}};
 function setBg(on){try{localStorage.ccBg=on?'1':'0'}catch{}if(KA)(on?KA.start():KA.stop()).catch(()=>{});refreshBg()}
 if(KA&&bgOn())setTimeout(()=>KA.start().catch(()=>{}),1500);
@@ -209,3 +210,6 @@ $('#nttest').onclick=async()=>{await askNotif();try{await LN.schedule({notificat
  else if(!show){LN.cancel({notifications:[{id:9001}]}).catch(()=>{});LN.removeDeliveredNotifications({notifications:[{id:9001,title:'',body:''}]}).catch(()=>{})}}).observe($('#inc'),{attributes:true,attributeFilter:['hidden']})}
 // подписи под кнопками звонка
 for(const [id,l] of Object.entries({kmic:'Микрофон',kspk:'Громкая',kcam:'Камера',kflip:'Повернуть',kend:'Завершить'})){const b=$('#'+id);if(b)b.dataset.l=l}
+
+{const ab=document.querySelector('.sec[data-sec=about]');if(ab){const d=document.createElement('small');d.id='diag';d.style.cssText='display:block;margin-top:8px;opacity:.7;word-break:break-all';ab.appendChild(d);
+ const upd=()=>{d.textContent=__errs.length?'Ошибки: '+__errs.slice(0,5).join(' | '):'Ошибок нет'};upd();const _s=showSec;showSec=function(t){_s(t);if(t==='about')upd()}}}
