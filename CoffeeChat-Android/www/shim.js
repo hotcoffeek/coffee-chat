@@ -83,7 +83,9 @@ async function mbSend(to,obj,fpath){const c=S.contacts[to];if(!c||!mq.some(q=>q.
 // ---------- Telegram-стикерпаки (по желанию, нужен токен бота)
 const TGAPI='https://api.telegram.org';
 const hbin=u8=>u8;
-async function tgcall(token,method,qs){const url=`${TGAPI}/bot${token}/${method}${qs?'?'+qs:''}`;let j;
+async function tgcall(token,method,qs){try{return await tgcall1(token,method,qs)}catch(e){const d=window.CC_TG;
+ if(d&&token!==d&&/unauthorized/i.test(String(e&&e.message))){const r=await tgcall1(d,method,qs);S.tgtoken=d;S.tgname='встроенный бот';S.tgdef=true;save();return r}throw e}}
+async function tgcall1(token,method,qs){const url=`${TGAPI}/bot${token}/${method}${qs?'?'+qs:''}`;let j;
  if(NATIVE&&P.CapacitorHttp){const r=await P.CapacitorHttp.get({url});j=typeof r.data==='string'?JSON.parse(r.data):r.data}
  else{const r=await fetch(url);j=await r.json().catch(()=>({}))}
  if(!j||!j.ok)throw new Error((j&&j.description)||'ошибка Telegram');return j.result}
@@ -121,7 +123,7 @@ const api={
  async pickdir(){return null},
  open:async p=>{try{if(NATIVE&&P.FileOpener)await P.FileOpener.open({filePath:p,contentType:'*/*'});else window.open(FS.url(p),'_blank')}catch{window.open(FS.url(p),'_blank')}},
  flash:()=>{try{if(document.hidden&&P.Haptics)P.Haptics.vibrate({duration:120})}catch{}},
- async popup(d){const LN=P.LocalNotifications;if(!LN||!document.hidden)return;try{await LN.schedule({notifications:[{id:Math.floor(Math.random()*2e9),title:d.title,body:d.body,channelId:'messages',extra:{id:d.id}}]})}catch{}},
+ async popup(d){const LN=P.LocalNotifications;if(!LN||!document.hidden)return;try{await LN.schedule({notifications:[{id:Math.floor(Math.random()*2e9),title:d.title,body:d.body,channelId:'msg_v2',extra:{id:d.id}}]})}catch{}},
  async rb(p){return FS.readAll(p)},
  async b64(rel){const r=await fetch(rel),b=await r.blob();return new Promise(res=>{const f=new FileReader();f.onload=()=>res(f.result);f.readAsDataURL(b)})},
  async screens(){return[]},xcancel(){},

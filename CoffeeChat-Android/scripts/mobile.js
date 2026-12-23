@@ -178,7 +178,7 @@ const bgOn=()=>{try{return localStorage.ccBg!=='0'}catch{return true}};
 function setBg(on){try{localStorage.ccBg=on?'1':'0'}catch{}if(KA)(on?KA.start():KA.stop()).catch(()=>{});refreshBg()}
 if(KA&&bgOn())setTimeout(()=>KA.start().catch(()=>{}),1500);
 // каналы уведомлений: сообщения и звонки (со звуком и всплывающим окном)
-if(NAT&&LN){try{LN.createChannel({id:'messages',name:'Сообщения',importance:4,visibility:1,vibration:true});LN.createChannel({id:'calls',name:'Звонки',importance:5,visibility:1,vibration:true})}catch{}}
+if(NAT&&LN){try{LN.createChannel({id:'msg_v2',name:'Новые сообщения',importance:5,visibility:1,vibration:true});LN.createChannel({id:'calls',name:'Звонки',importance:5,visibility:1,vibration:true})}catch{}}
 ic.bell='<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>';
 {const nav=document.querySelector('.stabs'),first=nav.querySelector('button[data-sec="prof"]');
  const btn=document.createElement('button');btn.dataset.sec='bg';btn.innerHTML=`<span>${svg('bell',18)}</span>Уведомления`;first.insertAdjacentElement('afterend',btn);btn.onclick=()=>showSec('bg');
@@ -196,7 +196,7 @@ async function refreshBg(){if(!$('#bgsw'))return;$('#bgsw').checked=bgOn();$('#b
 async function askNotif(){try{if(LN)await LN.requestPermissions()}catch{}refreshBg()}
 async function askBattery(){if(!KA){toast('Доступно только в приложении для Android');return}try{await KA.batteryRequest()}catch{try{await KA.batterySettings()}catch{toast('Настройки телефона → Приложения → Coffee Chat → Батарея → Без ограничений')}}setTimeout(refreshBg,1500)}
 $('#bgsw').onchange=()=>setBg($('#bgsw').checked);$('#ntbtn').onclick=askNotif;$('#btbtn').onclick=askBattery;
-$('#nttest').onclick=async()=>{await askNotif();try{await LN.schedule({notifications:[{id:9100,title:'Coffee Chat',body:'Уведомления работают',channelId:'messages',schedule:{at:new Date(Date.now()+5000)}}]});toast('Сверните приложение — через 5 секунд придёт уведомление')}catch{toast('Не удалось создать уведомление')}};
+$('#nttest').onclick=async()=>{await askNotif();try{await LN.schedule({notifications:[{id:9100,title:'Coffee Chat',body:'Уведомления работают',channelId:'msg_v2',schedule:{at:new Date(Date.now()+5000)}}]});toast('Сверните приложение — через 5 секунд придёт уведомление')}catch{toast('Не удалось создать уведомление')}};
 {const _ss3=showSec;showSec=function(t){_ss3(t);if(t==='bg'){$('#stitle').textContent='Уведомления';refreshBg()}}}
 // при первом запуске — понятное окно с вопросом (разрешить уведомления и работу в фоне)
 {const ov=document.createElement('div');ov.className='ov';ov.id='mbgask';ov.hidden=true;
@@ -204,10 +204,16 @@ $('#nttest').onclick=async()=>{await askNotif();try{await LN.schedule({notificat
  $('#bgno').onclick=()=>{ov.hidden=true};
  $('#bgyes').onclick=async()=>{ov.hidden=true;await askNotif();if(KA)await askBattery()};
  setTimeout(async()=>{try{if(localStorage.ccAsk2)return;localStorage.ccAsk2='1'}catch{}const n=await permNotif();let ig=true;try{ig=KA?(await KA.batteryState()).ignoring:true}catch{}if(n!=='granted'||!ig)ov.hidden=false},2500)}
-// входящий звонок при свёрнутом приложении — уведомление в шторке
-{let on=false;new MutationObserver(()=>{const show=!$('#inc').hidden;if(show===on)return;on=show;if(!LN)return;
- if(show&&document.hidden){LN.schedule({notifications:[{id:9001,title:'Входящий звонок',body:$('#incn').textContent,channelId:'calls',ongoing:true,autoCancel:false}]}).catch(()=>{})}
- else if(!show){LN.cancel({notifications:[{id:9001}]}).catch(()=>{});LN.removeDeliveredNotifications({notifications:[{id:9001,title:'',body:''}]}).catch(()=>{})}}).observe($('#inc'),{attributes:true,attributeFilter:['hidden']})}
+// входящий звонок при свёрнутом приложении — всплывающая панель с кнопками «Ответить» и «Отклонить»
+{let shown=false;
+ const post=()=>{shown=true;const name=$('#incn').textContent;
+  const fallback=()=>{if(LN)LN.schedule({notifications:[{id:9001,title:'Входящий звонок',body:name,channelId:'calls',ongoing:true,autoCancel:false}]}).catch(e=>logErr('звонок',e))};
+  if(KA&&KA.showCall)KA.showCall({name}).then(()=>{try{ringStop()}catch{}}).catch(e=>{logErr('панель звонка',e);fallback()});else fallback()};
+ const drop=()=>{if(!shown)return;shown=false;if(KA&&KA.endCall)KA.endCall().catch(()=>{});if(LN){LN.cancel({notifications:[{id:9001}]}).catch(()=>{});try{LN.removeDeliveredNotifications({notifications:[{id:9001,title:'',body:''}]}).catch(()=>{})}catch{}}};
+ new MutationObserver(()=>{if($('#inc').hidden)drop();else if(document.hidden&&!shown)post()}).observe($('#inc'),{attributes:true,attributeFilter:['hidden']});
+ document.addEventListener('visibilitychange',()=>{if($('#inc').hidden)return;if(document.hidden){if(!shown)post()}else if(shown){drop();try{ringStart()}catch{}}});
+ if(KA&&KA.addListener)try{KA.addListener('callAction',({action})=>{const act=()=>{if($('#inc').hidden)return false;if(action==='answer')$('#iac').click();else if(action==='decline')$('#ide').click();return true};
+  if(!act()){let n=0;const t=setInterval(()=>{if(act()||++n>20)clearInterval(t)},250)}})}catch(e){logErr('кнопки звонка',e)}}
 // подписи под кнопками звонка
 for(const [id,l] of Object.entries({kmic:'Микрофон',kspk:'Громкая',kcam:'Камера',kflip:'Повернуть',kend:'Завершить'})){const b=$('#'+id);if(b)b.dataset.l=l}
 
