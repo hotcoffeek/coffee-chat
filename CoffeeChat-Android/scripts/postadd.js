@@ -24,7 +24,7 @@ if(fs.existsSync(src)){
 }
 // свой плагин: громкая связь / динамик у уха
 const jd=path.join(main,'java','local','coffeechat');fs.mkdirSync(jd,{recursive:true});
-for(const f of ['CallAudioPlugin.java','KeepAlivePlugin.java','KeepAliveService.java','MainActivity.java'])fs.copyFileSync(path.join(root,'native',f),path.join(jd,f));
+for(const f of ['CallAudioPlugin.java','KeepAlivePlugin.java','KeepAliveService.java','CcNotify.java','MqttWatch.java','MainActivity.java'])fs.copyFileSync(path.join(root,'native',f),path.join(jd,f));
 // библиотека для «панели звонка» (NotificationCompat.CallStyle)
 const gr=path.join(root,'android','app','build.gradle');let g=fs.readFileSync(gr,'utf8');
 if(!g.includes('androidx.core:core:')){g=g.replace(/dependencies\s*\{/,'dependencies {\n    implementation "androidx.core:core:1.12.0"');fs.writeFileSync(gr,g)}

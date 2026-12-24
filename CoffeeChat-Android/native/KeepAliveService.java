@@ -17,6 +17,7 @@ import androidx.core.app.NotificationCompat;
 public class KeepAliveService extends Service {
     static final String CHANNEL = "cc_keepalive";
     private PowerManager.WakeLock wl;
+    private MqttWatch watch;
 
     @Override
     public IBinder onBind(Intent intent) {
@@ -38,7 +39,7 @@ public class KeepAliveService extends Service {
         Notification n = new NotificationCompat.Builder(this, CHANNEL)
                 .setSmallIcon(android.R.drawable.stat_notify_chat)
                 .setContentTitle("Coffee Chat")
-                .setContentText("На связи: сообщения и звонки будут приходить")
+                .setContentText("Ждём сообщения и звонки")
                 .setContentIntent(pi)
                 .setOngoing(true)
                 .setPriority(NotificationCompat.PRIORITY_MIN)
@@ -56,11 +57,18 @@ public class KeepAliveService extends Service {
         if (!wl.isHeld()) {
             wl.acquire();
         }
+        if (watch == null) {
+            watch = new MqttWatch(this);
+        }
+        watch.start();
         return START_STICKY;
     }
 
     @Override
     public void onDestroy() {
+        if (watch != null) {
+            watch.stop();
+        }
         if (wl != null && wl.isHeld()) {
             wl.release();
         }

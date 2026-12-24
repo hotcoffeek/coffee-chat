@@ -241,6 +241,8 @@ details.adv summary:focus,details.adv summary:focus-visible{outline:none}details
 #call.swap #rv{position:absolute!important;right:20px;top:20px;width:220px!important;height:150px!important;max-width:none!important;max-height:none!important;border-radius:14px!important;object-fit:cover!important;box-shadow:0 8px 28px rgba(0,0,0,.45);background:#1b1e27;visibility:visible!important;margin:0}
 @media (pointer:coarse){#call.swap #rv{right:12px;top:12px;width:104px!important;height:148px!important}}
 #call.swap #cav{display:none!important}
+/* ===== v12 ===== */
+@media (pointer:coarse){#call #lv{height:148px!important;object-fit:cover;background:#1b1e27}}
 /* ===== Coffee Chat Android ===== */
 html,body{height:100%;overscroll-behavior:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 body{font-size:16px;-webkit-user-select:none;user-select:none}input,textarea,.m{-webkit-user-select:text;user-select:text}
@@ -1144,7 +1146,7 @@ $('#addmy').onclick=()=>$('#fst').click();
 $('#mys').oncontextmenu=e=>{const t=e.target.closest('[data-s]');if(!t)return;e.preventDefault();if(confirm('Удалить стикер?')){me.stickers.splice(+t.dataset.s.split(':')[1],1);api.set({stickers:me.stickers});renderMys();renderPan()}};
 // подключение по ID
 $('#bcon').onclick=()=>{$('#cres').textContent='';$('#mcon').hidden=false;$('#cid').focus()};
-$('#cgo').onclick=async()=>{const v=$('#cid').value.trim();if(v.replace(/[^0-9A-Za-z]/g,'').length===12){const r=await api.iconnect(v);$('#cres').textContent=r.ok?'Запрос отправлен. Друг должен быть в сети и принять его…':r.err}else{const ok=await api.connect(v);$('#cres').textContent=ok?'Подключаюсь… собеседник появится в списке.':'Неверный ID'}};
+$('#cgo').onclick=async()=>{const v=$('#cid').value.trim();if(v.replace(/[^0-9A-Za-z]/g,'').length===12){const r=await api.iconnect(v);if(r.ok){$('#mcon').hidden=true;$('#cid').value='';toast('Запрос отправлен. Друг должен принять его')}else $('#cres').textContent=r.err}else{const ok=await api.connect(v);if(ok){$('#mcon').hidden=true;$('#cid').value='';toast('Подключаюсь… собеседник появится в списке')}else $('#cres').textContent='Неверный ID'}};
 // ============ Coffee Chat 2: панель вкладок, фоны, меню, передача файлов, голосовые/кружки, каталог стикеров, окошко звонка, видео и экран ============
 Object.assign(ic,{chat:'<path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>',hash:'<line x1="4" y1="9" x2="20" y2="9"/><line x1="4" y1="15" x2="20" y2="15"/><line x1="10" y1="3" x2="8" y2="21"/><line x1="16" y1="3" x2="14" y2="21"/>',
  download:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>',save:'<path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/>',
@@ -1667,10 +1669,10 @@ function pnameU(id){const nk=me&&me.nicks&&me.nicks[id];if(nk)return nk;const nm
 // --- видеостикеры: прозрачная заставка (без серого «play») и запуск только видимых
 {const PO='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
  const io='IntersectionObserver' in window?new IntersectionObserver(es=>{for(const e of es){const v=e.target;if(e.isIntersecting){const q=v.play();if(q&&q.catch)q.catch(()=>{})}else v.pause()}},{rootMargin:'120px'}):null;
- const fix=v=>{if(v.__f)return;v.__f=1;if(!String(v.src||v.getAttribute('src')||'').startsWith('data:video')||v.closest('#call,#vtiles'))return;if(!v.hasAttribute('poster'))v.setAttribute('poster',PO);if(io&&v.muted&&v.loop)io.observe(v)};
+ const fix=v=>{if(v.__f)return;v.__f=1;if(v.closest('#ptabs')){v.muted=true;v.preload='auto';v.addEventListener('loadeddata',()=>{try{const c=document.createElement('canvas');c.width=v.videoWidth||96;c.height=v.videoHeight||96;c.getContext('2d').drawImage(v,0,0,c.width,c.height);const i=new Image();i.src=c.toDataURL('image/png');i.style.cssText='width:30px;height:30px;object-fit:contain;pointer-events:none';v.replaceWith(i)}catch{}},{once:true});const q=v.play();if(q&&q.catch)q.catch(()=>{});return}if(!String(v.src||v.getAttribute('src')||'').startsWith('data:video')||v.closest('#call,#vtiles'))return;if(!v.hasAttribute('poster'))v.setAttribute('poster',PO);if(io&&v.muted&&v.loop)io.observe(v)};
  document.querySelectorAll('video').forEach(fix);
  new MutationObserver(ms=>{for(const m of ms)for(const n of m.addedNodes){if(n.nodeType!==1)continue;if(n.tagName==='VIDEO')fix(n);else if(n.querySelectorAll)n.querySelectorAll('video').forEach(fix)}}).observe(document.body,{childList:true,subtree:true})}
-{const ab=document.querySelector('.sec[data-sec=about]');if(ab)ab.insertAdjacentHTML('beforeend','<small style="display:block;margin-top:12px;opacity:.7">Сборка v12 · 22.12.2026</small>')}
+{const ab=document.querySelector('.sec[data-sec=about]');if(ab)ab.insertAdjacentHTML('beforeend','<small style="display:block;margin-top:12px;opacity:.7">Сборка v13 · 23.12.2026</small>')}
 
 
 // ===== v10 =====
@@ -1679,11 +1681,11 @@ async function tgsJson(b64){if(tgsCache.has(b64))return tgsCache.get(b64);const 
  const j=JSON.parse(await new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream('gzip'))).text());if(tgsCache.size>40)tgsCache.delete(tgsCache.keys().next().value);tgsCache.set(b64,j);return j}
 async function tgsDraw(box,b64){try{if(typeof lottie==='undefined'||box.__a)return;const j=await tgsJson(b64);box.textContent='';const a=lottie.loadAnimation({container:box,renderer:'svg',loop:false,autoplay:false,animationData:j});box.__a=a;a.goToAndStop(0,true)}catch{}}
 function tgsFree(box){try{if(box.__a){box.__a.destroy();box.__a=null}}catch{}}
-const tgsIO='IntersectionObserver' in window?new IntersectionObserver(es=>{for(const e of es){const t=e.target,box=t.querySelector('.tgi');if(!box)continue;if(e.isIntersecting)tgsDraw(box,box.dataset.b);else{tgsFree(box);box.textContent=''}}},{rootMargin:'160px'}):null;
+const tgsIO='IntersectionObserver' in window?new IntersectionObserver(es=>{for(const e of es){const t=e.target,box=t.querySelector('.tgi');if(!box)continue;if(e.isIntersecting)tgsDraw(box,box.dataset.b);else if(box.__a){tgsFree(box);box.textContent=t.dataset.e||''}}},{rootMargin:'160px'}):null;
 function hydratePan(){const g=$('#grid');
  g.querySelectorAll('button[data-s]').forEach(b=>{const [src,i]=b.dataset.s.split(':');const it=src==='m'?me.stickers[+i]:/^p/.test(src)?(packs[+src.slice(1)]||{items:[]}).items[+i]:null;
-  if(it&&it.k==='tgs'){b.classList.add('tgt');b.innerHTML='<div class="tgi" data-b="'+it.d+'"></div>';if(tgsIO)tgsIO.observe(b);else tgsDraw(b.firstChild,it.d)}});
- document.querySelectorAll('#ptabs button[data-t^="p"]').forEach(b=>{const p=packs[+b.dataset.t.slice(1)];const it=p&&p.items[0];if(it&&it.k==='tgs'){b.innerHTML='<div class="tgi" data-b="'+it.d+'"></div>';tgsDraw(b.firstChild,it.d)}})}
+  if(it&&it.k==='tgs'){b.classList.add('tgt');b.dataset.e=it.e||'';b.innerHTML='<div class="tgi" data-b="'+it.d+'">'+esc(it.e||'')+'</div>';if(tgsIO)tgsIO.observe(b);else tgsDraw(b.firstChild,it.d)}});
+ document.querySelectorAll('#ptabs button[data-t^="p"]').forEach(b=>{const p=packs[+b.dataset.t.slice(1)];const it=p&&p.items[0];if(it&&it.k==='tgs'){b.innerHTML='<div class="tgi" data-b="'+it.d+'">'+esc(it.e||'')+'</div>';tgsDraw(b.firstChild,it.d)}})}
 {const _rp=renderPan;renderPan=function(){_rp();hydratePan()}}
 
 
@@ -1704,6 +1706,25 @@ function hydratePan(){const g=$('#grid');
   for(const ev of ['touchstart','mousedown','dblclick','click'])el.addEventListener(ev,e=>{if(el===pip()&&!c.classList.contains('mini'))e.stopPropagation()},{passive:true})}
  setInterval(()=>{if(c.hidden||d)return;if(c.classList.contains('swap')&&(!camOn||c.classList.contains('mini')))c.classList.remove('swap');place()},600);
  {const _e=endCall;endCall=function(r){_e(r);c.classList.remove('swap');pos=null;d=null;place()}}}
+
+
+// ===== v12 =====
+// звонок тому, кто не в сети: «будим» телефон и ждём до 40 секунд
+{const _sc=startCall;let waking=false;startCall=async function(v){
+ if(!pc&&!cp&&!vch&&cur&&!isCh(cur)&&!peers[cur]&&contacts[cur]&&api.wake){if(waking)return;waking=true;const id=cur;toast('Вызываем… ждём, пока телефон собеседника проснётся');
+  try{for(let i=0;i<40;i++){if(i%6===0){api.wake(id);if(i&&i<36)toast('Вызываем…')}await new Promise(r=>setTimeout(r,1000));if(cur!==id||pc||cp)return;if(peers[id]&&(lanPeers[id]||live(id)))break}}finally{waking=false}
+  if(cur!==id)return}
+ return _sc(v)}}
+// в окошке без камеры — аватарка, а не серый значок «play»
+{const rv=$('#rv'),lv=$('#lv');let last='';
+ const ava=()=>{const p=cp&&peers[cp],a=p&&p.avatar;if(okAv(a))return a;const n=(cp?pname(cp):'?').trim().charAt(0).toUpperCase()||'?';
+  return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="300" height="420"><rect width="300" height="420" fill="#1b1e27"/><circle cx="150" cy="210" r="82" fill="#1fa971"/><text x="150" y="243" font-family="sans-serif" font-size="96" font-weight="700" text-anchor="middle" fill="#fff">'+n.replace(/[<&>]/g,'')+'</text></svg>')};
+ setInterval(()=>{if($('#call').hidden){last='';return}const has=!!(typeof rcam!=='undefined'&&rcam);const want=has?'':ava();
+  if(want!==last){last=want;if(want)rv.setAttribute('poster',want);else rv.removeAttribute('poster')}},400)}
+// смена камеры: пока новая не включилась, показываем последний кадр — окошко не «сплющивается»
+{const b=$('#kflip'),lv=$('#lv'),_f=b.onclick;b.onclick=async e=>{
+ try{if(lv.videoWidth){const c=document.createElement('canvas');c.width=lv.videoWidth;c.height=lv.videoHeight;c.getContext('2d').drawImage(lv,0,0);lv.setAttribute('poster',c.toDataURL('image/jpeg',.7))}}catch{}
+ const off=()=>setTimeout(()=>lv.removeAttribute('poster'),350);lv.addEventListener('resize',off,{once:true});setTimeout(off,2500);if(_f)await _f.call(b,e)}}
 
 (async()=>{const d=await api.init();me=d.me;lanIps=d.lanIps;chats=d.history;me.stickers=(me.stickers||[]).map(x=>typeof x==='string'?{k:'img',d:x}:x);
  d.peers.forEach(p=>lanPeers[p.id]=p);(me.contacts||[]).forEach(c=>contacts[c.id]=c);try{packs=await api.packs()}catch{}
@@ -1925,11 +1946,18 @@ $('#nttest').onclick=async()=>{await askNotif();try{await LN.schedule({notificat
  new MutationObserver(()=>{if($('#inc').hidden)drop();else if(document.hidden&&!shown)post()}).observe($('#inc'),{attributes:true,attributeFilter:['hidden']});
  document.addEventListener('visibilitychange',()=>{if($('#inc').hidden)return;if(document.hidden){if(!shown)post()}else if(shown){drop();try{ringStart()}catch{}}});
  if(KA&&KA.addListener)try{KA.addListener('callAction',({action})=>{const act=()=>{if($('#inc').hidden)return false;if(action==='answer')$('#iac').click();else if(action==='decline')$('#ide').click();return true};
-  if(!act()){let n=0;const t=setInterval(()=>{if(act()||++n>20)clearInterval(t)},250)}})}catch(e){logErr('кнопки звонка',e)}}
+  if(!act()){let n=0;const t=setInterval(()=>{if(act()||++n>100)clearInterval(t)},500)}})}catch(e){logErr('кнопки звонка',e)}}
 // подписи под кнопками звонка
 for(const [id,l] of Object.entries({kmic:'Микрофон',kspk:'Громкая',kcam:'Камера',kflip:'Повернуть',kend:'Завершить'})){const b=$('#'+id);if(b)b.dataset.l=l}
 
 {const ab=document.querySelector('.sec[data-sec=about]');if(ab){const d=document.createElement('small');d.id='diag';d.style.cssText='display:block;margin-top:8px;opacity:.7;word-break:break-all';ab.appendChild(d);
  const upd=()=>{d.textContent=__errs.length?'Ошибки: '+__errs.slice(0,5).join(' | '):'Ошибок нет'};upd();const _s=showSec;showSec=function(t){_s(t);if(t==='about')upd()}}}
+
+// ===== v13 (телефон): служба слушает брокеры сама; кнопка «убрать плашку» =====
+{let last='';const cfg=()=>{if(!KA||!KA.configure||typeof me==='undefined'||!me||!me.id)return;const names={};for(const id of new Set([...Object.keys(contacts||{}),...Object.keys(peers||{})]))names[id]=pname(id);
+ const k=me.id+JSON.stringify(names);if(k===last)return;last=k;KA.configure({id:me.id,names:JSON.stringify(names),run:bgOn()}).catch(e=>{last='';logErr('настройка службы',e)})};
+ setTimeout(cfg,1200);setInterval(cfg,8000)}
+{const row=document.createElement('div');row.className='set';row.innerHTML=`<div><b>Плашка «Coffee Chat» в шторке</b><small>Android показывает её, пока приложение ждёт звонки. Выключите в открывшемся окне — всё продолжит работать</small></div><div class="ctl"><button class="btn sm2" id="hidebadge">Убрать</button></div>`;
+ const sec=document.querySelector('.sec[data-sec=bg]');if(sec){sec.appendChild(row);$('#hidebadge').onclick=()=>{if(KA&&KA.hideBadge)KA.hideBadge().catch(()=>toast('Настройки телефона → Приложения → Coffee Chat → Уведомления → Работа в фоне → выключить'));else toast('Доступно только в приложении для Android')}}}
 
 </script></body></html>

@@ -123,7 +123,7 @@ const api={
  async pickdir(){return null},
  open:async p=>{try{if(NATIVE&&P.FileOpener)await P.FileOpener.open({filePath:p,contentType:'*/*'});else window.open(FS.url(p),'_blank')}catch{window.open(FS.url(p),'_blank')}},
  flash:()=>{try{if(document.hidden&&P.Haptics)P.Haptics.vibrate({duration:120})}catch{}},
- async popup(d){const LN=P.LocalNotifications;if(!LN||!document.hidden)return;try{await LN.schedule({notifications:[{id:Math.floor(Math.random()*2e9),title:d.title,body:d.body,channelId:'msg_v2',extra:{id:d.id}}]})}catch{}},
+ async popup(d){const LN=P.LocalNotifications;if(!LN||!document.hidden)return;try{if(P.KeepAlive&&P.KeepAlive.handled)P.KeepAlive.handled().catch(()=>{})}catch{}try{await LN.schedule({notifications:[{id:Math.floor(Math.random()*2e9),title:d.title,body:d.body,channelId:'msg_v2',extra:{id:d.id}}]})}catch{}},
  async rb(p){return FS.readAll(p)},
  async b64(rel){const r=await fetch(rel),b=await r.blob();return new Promise(res=>{const f=new FileReader();f.onload=()=>res(f.result);f.readAsDataURL(b)})},
  async screens(){return[]},xcancel(){},
@@ -131,7 +131,7 @@ const api={
  async iconnect(txt){const id=norm12(txt);if(!id)return{ok:false,err:'Неверный ID (нужно 12 символов, например ABCD-EFGH-JKMN)'};if(id===S.id)return{ok:false,err:'Это ваш собственный ID'};
   if(!mq.some(c=>c.connected))return{ok:false,err:'Нет связи с интернет-брокерами. Проверьте интернет.'};pending[id]=Date.now();pub(id,{f:S.pub,i:mid(),e:0,d:{t:'req',n:S.name}});return{ok:true,id}},
  iaccept:(id,yes)=>{const r=reqs[id];if(!r)return;delete reqs[id];if(!yes){declined.add(id);return}addContact(id,r.pub,r.n);esend(id,{t:'acc',n:S.name});presence(id,true)},
- isig:(to,d)=>{esend(to,{t:'sig',d})},irelay:(to,m)=>{esend(to,{t:'rl',m})},
+ isig:(to,d)=>{esend(to,{t:'sig',d})},wake:to=>{const w=JSON.stringify({t:'call',f:S.id,ts:Date.now()});for(const c of mq)if(c.connected)try{c.publish('lc1w/'+to,w,{qos:1})}catch{}},irelay:(to,m)=>{esend(to,{t:'rl',m})},
  icontact:(id,n)=>{if(S.contacts[id]&&n){S.contacts[id].name=String(n).slice(0,40);save()}},
  idel:id=>{delete S.contacts[id];delete S.history[id];delete S.known[id];save();emit('icontacts',cl())},
  iallow:ids=>{allow=new Set(Array.isArray(ids)?ids:[])},

@@ -213,9 +213,16 @@ $('#nttest').onclick=async()=>{await askNotif();try{await LN.schedule({notificat
  new MutationObserver(()=>{if($('#inc').hidden)drop();else if(document.hidden&&!shown)post()}).observe($('#inc'),{attributes:true,attributeFilter:['hidden']});
  document.addEventListener('visibilitychange',()=>{if($('#inc').hidden)return;if(document.hidden){if(!shown)post()}else if(shown){drop();try{ringStart()}catch{}}});
  if(KA&&KA.addListener)try{KA.addListener('callAction',({action})=>{const act=()=>{if($('#inc').hidden)return false;if(action==='answer')$('#iac').click();else if(action==='decline')$('#ide').click();return true};
-  if(!act()){let n=0;const t=setInterval(()=>{if(act()||++n>20)clearInterval(t)},250)}})}catch(e){logErr('кнопки звонка',e)}}
+  if(!act()){let n=0;const t=setInterval(()=>{if(act()||++n>100)clearInterval(t)},500)}})}catch(e){logErr('кнопки звонка',e)}}
 // подписи под кнопками звонка
 for(const [id,l] of Object.entries({kmic:'Микрофон',kspk:'Громкая',kcam:'Камера',kflip:'Повернуть',kend:'Завершить'})){const b=$('#'+id);if(b)b.dataset.l=l}
 
 {const ab=document.querySelector('.sec[data-sec=about]');if(ab){const d=document.createElement('small');d.id='diag';d.style.cssText='display:block;margin-top:8px;opacity:.7;word-break:break-all';ab.appendChild(d);
  const upd=()=>{d.textContent=__errs.length?'Ошибки: '+__errs.slice(0,5).join(' | '):'Ошибок нет'};upd();const _s=showSec;showSec=function(t){_s(t);if(t==='about')upd()}}}
+
+// ===== v13 (телефон): служба слушает брокеры сама; кнопка «убрать плашку» =====
+{let last='';const cfg=()=>{if(!KA||!KA.configure||typeof me==='undefined'||!me||!me.id)return;const names={};for(const id of new Set([...Object.keys(contacts||{}),...Object.keys(peers||{})]))names[id]=pname(id);
+ const k=me.id+JSON.stringify(names);if(k===last)return;last=k;KA.configure({id:me.id,names:JSON.stringify(names),run:bgOn()}).catch(e=>{last='';logErr('настройка службы',e)})};
+ setTimeout(cfg,1200);setInterval(cfg,8000)}
+{const row=document.createElement('div');row.className='set';row.innerHTML=`<div><b>Плашка «Coffee Chat» в шторке</b><small>Android показывает её, пока приложение ждёт звонки. Выключите в открывшемся окне — всё продолжит работать</small></div><div class="ctl"><button class="btn sm2" id="hidebadge">Убрать</button></div>`;
+ const sec=document.querySelector('.sec[data-sec=bg]');if(sec){sec.appendChild(row);$('#hidebadge').onclick=()=>{if(KA&&KA.hideBadge)KA.hideBadge().catch(()=>toast('Настройки телефона → Приложения → Coffee Chat → Уведомления → Работа в фоне → выключить'));else toast('Доступно только в приложении для Android')}}}
